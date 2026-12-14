@@ -67,7 +67,7 @@ docker compose ps
 docker compose logs -f blog embedding
 ```
 
-Only the web port `3000` is exposed by the base Compose stack. The stack includes cache Redis, a separate AOF-backed content Redis, Qdrant, and a private CPU embedding service. Its declared embedding platform is `linux/amd64`; ARM hosts need emulation support. Initial model download/inference and Notion bootstrap take time. Check `/api/init` results in the blog logs, then run the documented content maintenance job for embedding backfill; a healthy homepage or initialized routes do not establish complete semantic indexing.
+Only the web port `3000` is exposed by the base Compose stack. The stack includes cache Redis, a separate AOF-backed content Redis, Qdrant, and a private CPU embedding service. Published images support `linux/amd64` and `linux/arm64`; source builds follow the Docker daemon architecture. Initial model download/inference and Notion bootstrap take time. Check `/api/init` results in the blog logs, then run the documented content maintenance job for embedding backfill; a healthy homepage or initialized routes do not establish complete semantic indexing.
 
 Source builds are the default and need no authentication to the project's GHCR packages. Before using a prebuilt image, verify the exact published tag and package access. A GitHub repository redirect is not a GHCR package alias. Do not change an existing deployment's image pin merely to match the new repository name.
 

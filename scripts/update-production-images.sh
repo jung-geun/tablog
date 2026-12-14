@@ -117,10 +117,11 @@ if [[ "$HAS_EMBEDDING" == "true" ]]; then
 fi
 IMAGES=("$BLOG_IMAGE")
 if [[ "$HAS_EMBEDDING" == "true" ]]; then IMAGES+=("$EMBEDDING_IMAGE"); fi
+DAEMON_PLATFORM="$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')"
 for image in "${IMAGES[@]}"; do
   platform="$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')"
-  if [[ "$platform" != "linux/amd64" ]]; then
-    echo "ERROR: expected linux/amd64 image for $image, got $platform" >&2
+  if [[ "$platform" != "$DAEMON_PLATFORM" ]]; then
+    echo "ERROR: expected $DAEMON_PLATFORM image for $image, got $platform (check DOCKER_DEFAULT_PLATFORM and the published manifest)" >&2
     exit 1
   fi
 done

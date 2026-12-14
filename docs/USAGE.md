@@ -408,7 +408,7 @@ IMAGE_UPDATE_WAIT_SECONDS=3600
 0 3 * * 0 /bin/bash "/Users/katherine/tablog/scripts/update-production-images.sh" 2>&1 | /usr/bin/logger -t tablog-image-update
 ```
 
-Poller는 Linux amd64 image와 동일 revision을 확인하고, public Actions API의 성공한 `Docker Build and Push` 실행을 조회합니다. 이 검증은 provenance attestation 자체를 검증하지 않습니다. `/health` 실패 시 이전 실행 blog image ID로 rollback하고 실패한 동일 image는 새 게시 전까지 재시도하지 않습니다. 상태는 `log show --last 7d --style compact --predicate 'eventMessage CONTAINS "tablog-image-update"'`와 `docker compose logs blog`에서 확인합니다. `IMAGE_AUTO_UPDATE_ENABLED=false`와 crontab 항목 제거로 중지할 수 있습니다.
+Poller는 Docker daemon과 같은 Linux 아키텍처의 이미지를 확인하고, public Actions API의 성공한 `Docker Build and Push` 실행을 조회합니다. 이 검증은 provenance attestation 자체를 검증하지 않습니다. `/health` 실패 시 이전 실행 blog image ID로 rollback하고 실패한 동일 image는 새 게시 전까지 재시도하지 않습니다. 상태는 `log show --last 7d --style compact --predicate 'eventMessage CONTAINS "tablog-image-update"'`와 `docker compose logs blog`에서 확인합니다. `IMAGE_AUTO_UPDATE_ENABLED=false`와 crontab 항목 제거로 중지할 수 있습니다.
 
 blog 내부 스케줄러도 7일마다 Notion 콘텐츠를 대조합니다. 컨테이너 재생성 시 `/api/init`이 즉시 초기 동기화를 수행합니다. Pages Router ISR 페이지는 `REVALIDATE_HOURS` 만료 후 방문 시 갱신됩니다. 현재 host의 GHCR package가 공개이므로 pull에 registry key가 필요하지 않습니다.
 
@@ -423,7 +423,7 @@ blog 내부 스케줄러도 7일마다 Notion 콘텐츠를 대조합니다. 컨�
 | `main` | `main` 브랜치 push; 자동 업데이트 호스트가 이 태그를 감시 |
 | `X.Y.Z` | `vX.Y.Z` 태그 push |
 
-- 아키텍처: `linux/amd64`
+- 아키텍처: `linux/amd64`, `linux/arm64`
 - SLSA build provenance attestation 자동 첨부
 
 GHCR CI 빌드에는 GitHub repository variables로 `NEXT_PUBLIC_SITE_URL`과 사용 중인 선택 기능의 공개 값을 설정합니다: `NEXT_PUBLIC_GOOGLE_ADSENSE_CLIENT`·`NEXT_PUBLIC_GOOGLE_ADSENSE_DISABLE`·`NEXT_PUBLIC_GOOGLE_ADSENSE_MODE`·`NEXT_PUBLIC_GOOGLE_ADSENSE_AUTO_ADS_IN_PAGE_DISABLED_CONFIRMED`·`NEXT_PUBLIC_GOOGLE_ADSENSE_ARTICLE_SLOT`·`NEXT_PUBLIC_GOOGLE_ADSENSE_POST_BOTTOM_SLOT`·`NEXT_PUBLIC_GOOGLE_ADSENSE_AUTO_ADS_DISABLED_CONFIRMED`·`NEXT_PUBLIC_UTTERANCES_REPO`·`NEXT_PUBLIC_NOTION_COMMENTS_ENABLE`·`REVALIDATE_HOURS`. 자동 모드의 인페이지·텍스트 광고 의도 OFF 확인값은 미설정 시 `false`이며, 계정 확인 후 운영 `.env`와 CI variable을 함께 맞춘 뒤 다시 빌드합니다. 이 값은 이미지 빌드 때 고정됩니다. `.env`만 바꿔서는 이미 게시된 이미지의 canonical·광고·댓글 UI가 바뀌지 않습니다. Notion 토큰·DB ID·salt·관리 키는 repository variables나 Docker build args에 넣지 말고 운영 `.env`에만 보관하세요.
@@ -436,9 +436,9 @@ GHCR CI 빌드에는 GitHub repository variables로 `NEXT_PUBLIC_SITE_URL`과 �
 
 ### EmbeddingGemma · Qdrant · ontology
 
-Compose의 `embedding`은 내부 네트워크의 `linux/amd64` CPU 서비스입니다. 기본 소스 빌드는 `docker compose build embedding`이고, 실제 게시 태그와 접근 권한을 확인하면 `ghcr.io/jung-geun/tablog-embedding:<tag>` 이미지를 사용할 수 있습니다. 웹·임베딩 이미지는 같은 Docker Build and Push 워크플로의 별도 matrix 작업으로 발행하므로 두 작업의 성공 여부를 각각 확인합니다. 호스트 포트를 공개하지 않으며 `embedding-model-cache` 볼륨에 공개 체크포인트를 보관합니다. 이 볼륨과 Qdrant 저장소도 백업 대상입니다.
+Compose의 `embedding`은 내부 네트워크 전용 CPU 서비스이며 host architecture를 사용합니다. 기본 소스 빌드는 `docker compose build embedding`이고, 실제 게시 태그와 접근 권한을 확인하면 `ghcr.io/jung-geun/tablog-embedding:<tag>` 이미지를 사용할 수 있습니다. 웹·임베딩 이미지는 같은 Docker Build and Push 워크플로의 별도 matrix 작업으로 발행하므로 두 작업의 성공 여부를 각각 확인합니다. 호스트 포트를 공개하지 않으며 `embedding-model-cache` 볼륨에 공개 체크포인트를 보관합니다. 이 볼륨과 Qdrant 저장소도 백업 대상입니다.
 
-모델은 [공식 EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2)의 고정 revision `914f7f89142e33e77833254d9c9b90c3cef7303b`, CPU float32, 768차원입니다. 첫 실행은 약 1.49GB의 결합 safetensors를 내려받지만 vision/audio encoder는 생성하지 않습니다. `/health`는 다운로드와 실제 추론 성공 뒤에만 ready를 반환하며, 초기 health grace는 30분입니다. 긴 글은 8192-token 창마다 처리하므로 메모리·CPU 여유가 필요합니다. ARM 호스트에서는 선언된 amd64 서비스의 에뮬레이션이 필요합니다.
+모델은 [공식 EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2)의 고정 revision `914f7f89142e33e77833254d9c9b90c3cef7303b`, CPU float32, 768차원입니다. 첫 실행은 약 1.49GB의 결합 safetensors를 내려받지만 vision/audio encoder는 생성하지 않습니다. `/health`는 다운로드와 실제 추론 성공 뒤에만 ready를 반환하며, 초기 health grace는 30분입니다. 긴 글은 8192-token 창마다 처리하므로 메모리·CPU 여유가 필요합니다. Linux amd64와 arm64 이미지가 제공됩니다.
 
 readiness의 짧은 query 추론과 긴 문서 backfill은 메모리 사용량이 다르므로 실제 문서 길이에 맞는 Docker/서버 메모리를 확보하세요. 재시작·OOM은 `docker compose logs embedding`과 Docker 호스트 로그로 확인합니다. 키를 추가하거나 이미지만 반복 재시작해도 메모리 부족은 해결되지 않습니다. 환경을 보완한 뒤 다음 `CONTENT_RECONCILE_INTERVAL_MINUTES` 실행에서 `pending=0`, `failed=0`, `maintenancePending=0`과 그래프의 현재 문서 임베딩 진행 수를 함께 확인하세요. `/api/init`은 임베딩을 실행하지 않으므로 그 응답이나 모델 서비스의 healthy만으로 전체 backfill 완료를 판단하면 안 됩니다.
 
@@ -514,14 +514,20 @@ gh workflow run test.yml --ref main -f runner=monolog-arc
 
 `--ref`에는 검증할 저장소 브랜치·태그를 지정합니다. ARC 경로는 Node.js 설치 후 Corepack으로 `package.json`의 `packageManager`에 선언된 Yarn을 활성화하고 동일한 테스트·빌드를 실행합니다. 해당 러너에서 프로젝트 코드가 실행되므로 신뢰하는 브랜치만 수동으로 선택하세요.
 
-웹·임베딩 이미지의 일반 main/tag 빌드는 GitHub hosted `ubuntu-latest`에서 선언된 `linux/amd64` 대상으로 수행합니다. 게시에 사용하는 공개 build args는 운영에서 검증한 사이트 주소·댓글·광고 설정·재검증 주기와 맞추고 비밀값은 넣지 않습니다. 이미지 게시 자체는 운영 컨테이너 교체가 아닙니다.
+웹·임베딩 이미지의 일반 main/tag 빌드는 GitHub-hosted amd64·arm64 러너에서 각 대상 아키텍처로 네이티브 빌드한 뒤 manifest를 합칩니다. 게시에 사용하는 공개 build args는 운영에서 검증한 사이트 주소·댓글·광고 설정·재검증 주기와 맞추고 비밀값은 넣지 않습니다. 이미지 게시 자체는 운영 컨테이너 교체가 아닙니다.
+
+수동 `build-and-push` 실행은 amd64·arm64를 서로 다른 네이티브 GitHub-hosted runner에서 빌드한 뒤 manifest를 합쳐 `manual-<커밋 SHA 앞 12자리>` 태그만 갱신합니다. 따라서 검증 목적으로 실행해도 운영 poller가 보는 `main`·`latest`는 바뀌지 않습니다. 일반 `main` push는 `main`·`latest`, 버전 태그 push는 버전·`latest` 태그를 갱신합니다.
+
+```bash
+gh workflow run docker-build.yml --ref main -f operation=build-and-push
+```
 
 아래 수동 staging 작업은 ARC ephemeral 러너에서 게시 이미지를 pull·검증한 뒤 암호화한 전송용 artifact로 export하는 별도 경로이며, 운영 데몬에 직접 적재하지 않습니다. 운영 호스트를 이전했다면 기존 writer와 볼륨을 보존하고 실제 대상 데몬·Compose 프로젝트를 확인한 뒤, 검증한 이미지의 digest 또는 레이어·설정 동일성을 확인해 이전합니다.
 
-운영 호스트가 비공개 GHCR 이미지를 직접 pull할 인증이 없으므로, `GHCR_TOKEN`을 가진 staging 잡에서 게시 웹 이미지만 export합니다. 토큰을 호스트나 로그에 내보내지 않으며 패키지를 공개로 바꾸지 않습니다. 아래 수동 경로는 재빌드 없이 지정 버전의 태그를 pull하고 태그 커밋·리비전 라벨·`linux/amd64` 런타임을 검증한 뒤, 운영자 전송 키(RSA-4096, SPKI 지문 `sha256:a68f015ac6cf540bc63c8622d07f1f91917e8ad7eb528c53bf309e739cfd4de6`)로 AES-256-GCM 암호화한 페이로드와 자격 없는 provenance(`registry-image.txt`, `image-inspect.json`, `web-runtime.json`, `envelope.json`)만 artifact로 올립니다. 평문 레이어는 어떤 artifact에도 올리지 않습니다.
+운영 호스트가 비공개 GHCR 이미지를 직접 pull할 인증이 없으므로, `GHCR_TOKEN`을 가진 staging 잡에서 게시 웹 이미지만 export합니다. 토큰을 호스트나 로그에 내보내지 않으며 패키지를 공개로 바꾸지 않습니다. 아래 수동 경로는 재빌드 없이 지정 버전과 선택한 `linux/amd64` 또는 `linux/arm64` 플랫폼의 이미지를 pull하고 태그 커밋·리비전 라벨·실제 런타임 아키텍처를 검증한 뒤, 운영자 전송 키(RSA-4096, SPKI 지문 `sha256:a68f015ac6cf540bc63c8622d07f1f91917e8ad7eb528c53bf309e739cfd4de6`)로 AES-256-GCM 암호화한 페이로드와 자격 없는 provenance(`registry-image.txt`, `image-inspect.json`, `web-runtime.json`, `envelope.json`)만 artifact로 올립니다. 평문 레이어는 어떤 artifact에도 올리지 않습니다.
 
 ```bash
-gh workflow run docker-build.yml --ref main -f image-tag=1.21.19
+gh workflow run docker-build.yml --ref main -f image-tag=1.21.19 -f platform=linux/arm64
 ```
 
 staging 잡이 올린 artifact는 이름이 `tablog-v<버전>-encrypted-image`이며 1일 보관됩니다. 운영자 호스트에서 내려받아 attestation을 검증한 뒤 전송 비공개 키로 복호화하고 `docker load`합니다. 비공개 키는 운영자 호스트에만 두고 저장소·artifact·로그에 두지 않습니다.

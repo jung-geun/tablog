@@ -41,7 +41,7 @@ Notion 이미지·썸네일의 프록시에는 댓글 UI가 비활성이어도 `
 | `qdrant` | 게시글 벡터와 관계 그래프 스냅샷 | `qdrant-storage` |
 | `embedding` | private CPU 임베딩 HTTP 서비스 | `embedding-model-cache` |
 
-웹 이미지는 `Dockerfile`에서 빌드하고 `scripts/docker-entrypoint.sh`가 `node server.js`를 시작합니다. entrypoint는 공개 런타임 설정을 생성한 뒤 `/api/init`을 호출합니다. 초기 콘텐츠 워밍과 의미 색인 유지보수는 분리되어 있으므로 웹 healthcheck 통과나 init 성공만으로 전체 임베딩 완료를 판단하지 않습니다. embedding은 첫 모델 다운로드와 실제 추론 워밍 이후 준비 상태가 되며, Compose 설정은 이 서비스를 `linux/amd64`로 실행합니다.
+웹 이미지는 `Dockerfile`에서 빌드하고 `scripts/docker-entrypoint.sh`가 `node server.js`를 시작합니다. entrypoint는 공개 런타임 설정을 생성한 뒤 `/api/init`을 호출합니다. 초기 콘텐츠 워밍과 의미 색인 유지보수는 분리되어 있으므로 웹 healthcheck 통과나 init 성공만으로 전체 임베딩 완료를 판단하지 않습니다. embedding은 첫 모델 다운로드와 실제 추론 워밍 이후 준비 상태가 되며, Compose는 Docker daemon의 아키텍처로 서비스를 실행합니다. 게시 이미지는 Linux amd64와 arm64를 지원합니다.
 
 ## 2. 책임별 소스 지도
 
@@ -179,7 +179,7 @@ AdSense의 confirmation env는 운영자가 계정 설정을 확인했다는 표
 | Workflow | 실제 책임 |
 | --- | --- |
 | `.github/workflows/test.yml` | `main`/`dev` push·PR 및 수동 실행. Node 22, frozen Yarn install, lint/type-check/unit, 후속 build. 수동 실행 runner 선택은 hosted 기본·ARC `monolog-arc`. 현재 lint/type-check step은 `continue-on-error: true`이므로 workflow 성공만으로 둘의 무오류를 주장하지 않음 |
-| `.github/workflows/docker-build.yml` | main·버전 태그에서 웹/embedding `linux/amd64` 이미지 빌드·GHCR 게시. 수동 실행은 ARC `monolog-arc`에서 게시 웹 이미지를 pull·검증해 운영자 전송 키로 암호화한 artifact(`*.enc`+`envelope.json`+provenance, 평문 없음)로 export하는 staging이며 운영 데몬 적재·앱 교체를 수행하지 않음 |
+| `.github/workflows/docker-build.yml` | main·버전 태그에서 웹/embedding `linux/amd64`, `linux/arm64` 이미지 빌드·GHCR 게시. 수동 실행은 ARC `monolog-arc`에서 선택한 플랫폼으로 게시 웹 이미지를 pull·실행 검증해 운영자 전송 키로 암호화한 artifact(`*.enc`+`envelope.json`+provenance, 평문 없음)로 export하는 staging이며 운영 데몬 적재·앱 교체를 수행하지 않음 |
 | `.github/workflows/revalidate.yml` | 15분 주기/수동 `/api/cron/content` 완료 대기. `REVALIDATE_URL`·`REVALIDATE_SECRET` secrets 필요, 일일 전체 스캔 판단은 콘텐츠 엔진 책임 |
 
 Next.js 코드를 수정하기 전에는 `AGENTS.md`와 설치된 `node_modules/next/dist/docs/`의 해당 가이드를 확인하세요. 이 문서에 적힌 명령은 개발 참조이며 이번 문서 갱신에서 실행한 검증 결과가 아닙니다.

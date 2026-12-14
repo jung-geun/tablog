@@ -91,14 +91,14 @@ Comments, visitor statistics, analytics, and advertising are opt-in integrations
 | UI and data | Emotion · Tailwind 4 · TanStack Query v5 · official Notion SDK · react-notion-x |
 | Charts and graphs | Bklit UI Heatmap source · visx · Three.js · d3-force-3d · d3-force |
 | Persistence | Dedicated content Redis/AOF or native file store · cache Redis · Qdrant |
-| Verification and delivery | Jest 30 · ESLint · Docker Compose · Linux/amd64 GHCR workflow |
+| Verification and delivery | Jest 30 · ESLint · Docker Compose · Multi-architecture GHCR workflow |
 
 ## Getting Started
 
 ### 1. Prerequisites and Notion
 
 - **Node.js 22 or 24 LTS**, **Yarn 1.22.22**, and Git. If Yarn is unavailable, run `corepack enable`, then `corepack install` in the cloned checkout. Install Yarn 1.22.22 separately if your Node distribution does not include Corepack.
-- Server deployment requires **Docker Engine or Docker Desktop with Docker Compose**. The full stack includes CPU embeddings; the production image target is `linux/amd64`, so ARM hosts need amd64 emulation for the embedding service.
+- Server deployment requires **Docker Engine or Docker Desktop with Docker Compose**. The full stack includes CPU embeddings; production images support `linux/amd64` and `linux/arm64`.
 - Duplicate the [Notion blog template](https://www.notion.so/pieroot/blog-assets-35a067c015d080a0bf17d3a0dffb3784) into your workspace.
 - Create a read-enabled Internal Integration at [Notion Integrations](https://www.notion.so/my-integrations), then connect it through `... → Add connections` on the duplicated **original `blog-table` database**, not a linked view.
 
@@ -181,7 +181,7 @@ The workflow derives image names from `github.repository`: this repository uses 
 | `latest` | Push to `main`, or a `v*` release tag |
 | `X.Y.Z` | Push of the corresponding `vX.Y.Z` tag |
 
-Production images target `linux/amd64`. Before replacing existing services, preserve rollback images and back up the content Redis AOF, cache Redis data, Qdrant snapshots, model cache, `.env`, and Compose overrides. See [full operations instructions](docs/USAGE.md) for published-image rollout, optional integrations, runtime-vs-build settings, and data-preserving maintenance.
+Production images target `linux/amd64` and `linux/arm64`. Before replacing existing services, preserve rollback images and back up the content Redis AOF, cache Redis data, Qdrant snapshots, model cache, `.env`, and Compose overrides. See [full operations instructions](docs/USAGE.md) for published-image rollout, optional integrations, runtime-vs-build settings, and data-preserving maintenance.
 
 
 ## ❓ FAQ

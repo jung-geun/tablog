@@ -98,7 +98,7 @@ Docker entrypoint는 standalone Node 서버를 시작한 뒤 `/api/init`으로 �
 | Charts / Graph | Bklit UI Heatmap 소스 · visx · Three.js · d3-force-3d · d3-force |
 | Color / Icons | One Dark Pro Mix · VS Code Modern · Material Icon Theme · Codicons |
 | Test | Jest 30 + @swc/jest |
-| Container | Docker Compose + GHCR (`linux/amd64` 운영 이미지) |
+| Container | Docker Compose + GHCR (`linux/amd64`, `linux/arm64` 운영 이미지) |
 
 ---
 
@@ -107,7 +107,7 @@ Docker entrypoint는 standalone Node 서버를 시작한 뒤 `/api/init`으로 �
 ### 1. 준비
 
 - **Node.js 22 또는 24 LTS**, **Yarn 1.22.22**, Git. Yarn이 없으면 `corepack enable`을 실행하고, 저장소를 clone한 뒤 그 디렉터리에서 `corepack install`로 선언된 Yarn 버전을 활성화합니다. Corepack이 없는 Node 배포판은 Yarn 1.22.22를 별도로 설치하세요.
-- 서버 배포에는 **Docker Engine 또는 Docker Desktop + Docker Compose**가 필요합니다. 전체 스택에는 CPU 임베딩 서비스도 포함됩니다. 운영 이미지의 대상은 `linux/amd64`이며 ARM 호스트는 임베딩 서비스의 amd64 에뮬레이션을 지원해야 합니다.
+- 서버 배포에는 **Docker Engine 또는 Docker Desktop + Docker Compose**가 필요합니다. 전체 스택에는 CPU 임베딩 서비스도 포함됩니다. 운영 이미지는 `linux/amd64`와 `linux/arm64`를 지원합니다.
 - [**Notion 블로그 템플릿**](https://www.notion.so/pieroot/blog-assets-35a067c015d080a0bf17d3a0dffb3784)를 본인 Notion 워크스페이스로 **Duplicate** 합니다.
 - [Notion Integrations](https://www.notion.so/my-integrations)에서 읽기 권한이 있는 Internal Integration을 만들고, 복제한 **원본 `blog-table` DB**의 `... → Add connections`에서 연결합니다. 연결된 뷰가 아니라 원본 DB를 열어 주소를 복사합니다.
 

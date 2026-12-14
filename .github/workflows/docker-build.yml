@@ -9,10 +9,26 @@ on:
   workflow_dispatch:
     inputs:
       image-tag:
-        description: Published release version (X.Y.Z) to pull, verify, and export as an encrypted transfer artifact
-        required: true
-        default: 1.21.19
+        description: Published release version (X.Y.Z) to export when operation is export-release
+        required: false
+        default: ''
         type: string
+      operation:
+        description: Build and publish multi-architecture images, or export an existing release image
+        required: true
+        default: export-release
+        type: choice
+        options:
+          - build-and-push
+          - export-release
+      platform:
+        description: Platform of the production Docker daemon that will load the exported image
+        required: true
+        default: linux/arm64
+        type: choice
+        options:
+          - linux/arm64
+          - linux/amd64
 
 env:
   REGISTRY: ghcr.io
@@ -20,15 +36,31 @@ env:
 
 jobs:
   build-and-push:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.operation == 'build-and-push'
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
         include:
           - suffix: ""
             context: .
+            runner: ubuntu-latest
+            platform: linux/amd64
+            arch: amd64
+          - suffix: ""
+            context: .
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            arch: arm64
           - suffix: "-embedding"
             context: ./services/embedding
+            runner: ubuntu-latest
+            platform: linux/amd64
+            arch: amd64
+          - suffix: "-embedding"
+            context: ./services/embedding
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            arch: arm64
     env:
       IMAGE_NAME: ${{ github.repository }}${{ matrix.suffix }}
     permissions:
@@ -41,6 +73,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -52,20 +85,13 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GHCR_TOKEN }}
 
-      - name: Determine image tags
+      - name: Determine immutable architecture image tag
         id: tags
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          REF: ${{ github.ref }}
+          ARCH: ${{ matrix.arch }}
         run: |
           IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}"
-          if [ "$REF_TYPE" = "tag" ]; then
-            VERSION="${REF_NAME#v}"
-            echo "value=${IMAGE}:${VERSION},${IMAGE}:latest" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=${IMAGE}:latest,${IMAGE}:main" >> "$GITHUB_OUTPUT"
-          fi
+          echo "value=${IMAGE}:build-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${ARCH}" >> "$GITHUB_OUTPUT"
 
       - name: Extract OCI labels
         id: meta
@@ -101,9 +127,9 @@ jobs:
             NEXT_PUBLIC_GOOGLE_ADSENSE_POST_BOTTOM_SLOT=${{ vars.NEXT_PUBLIC_GOOGLE_ADSENSE_POST_BOTTOM_SLOT }}
             NEXT_PUBLIC_GOOGLE_ADSENSE_AUTO_ADS_DISABLED_CONFIRMED=${{ vars.NEXT_PUBLIC_GOOGLE_ADSENSE_AUTO_ADS_DISABLED_CONFIRMED }}
             REVALIDATE_HOURS=${{ vars.REVALIDATE_HOURS }}
-          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache
-          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache,mode=max
-          platforms: linux/amd64
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache-${{ matrix.arch }}
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache-${{ matrix.arch }},mode=max
+          platforms: ${{ matrix.platform }}
 
       - name: Stop temp keepalive
         if: always()
@@ -118,6 +144,52 @@ jobs:
 
       - name: Output image tags
         run: echo "Pushed tags ${{ steps.tags.outputs.value }}"
+  merge-manifests:
+    if: github.event_name != 'workflow_dispatch' || inputs.operation == 'build-and-push'
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - suffix: ""
+          - suffix: "-embedding"
+    env:
+      IMAGE_NAME: ${{ github.repository }}${{ matrix.suffix }}
+    permissions:
+      packages: write
+
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Merge architecture images and publish manifest tags
+        run: |
+          IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}"
+          SOURCES=(
+            "${IMAGE}:build-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-amd64"
+            "${IMAGE}:build-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-arm64"
+          )
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAGS=("manual-${GITHUB_SHA:0:12}")
+          elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            TAGS=("$VERSION" "latest")
+          elif [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            TAGS=("main" "latest")
+          else
+            TAGS=("build-${GITHUB_SHA:0:12}")
+          fi
+          for tag in "${TAGS[@]}"; do
+            docker buildx imagetools create --tag "${IMAGE}:${tag}" "${SOURCES[@]}"
+          done
+
 
   stage-for-deployment:
     # ARC runners are ephemeral pods with their own DinD sidecar: a pull alone
@@ -127,7 +199,7 @@ jobs:
     # RSA-4096 transfer key below (SPKI SHA-256 fingerprint
     # a68f015ac6cf540bc63c8622d07f1f91917e8ad7eb528c53bf309e739cfd4de6).
     # Only *.enc + envelope + credential-free provenance upload, never plaintext.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'export-release'
     runs-on: monolog-arc
     timeout-minutes: 60
     permissions:
@@ -173,20 +245,35 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GHCR_TOKEN }}
 
-      - name: Pull canonical published amd64 image and lock digest
+      - name: Set up QEMU for target-platform runtime verification
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - name: Pull canonical published image for the target platform and lock digest
+        env:
+          PLATFORM: ${{ inputs.platform }}
         run: |
-          docker pull --platform linux/amd64 "$WEB_TAG"
+          docker pull --platform "$PLATFORM" "$WEB_TAG"
           mkdir -p export
           docker image inspect "$WEB_TAG" --format '{{index .RepoDigests 0}}' | tee export/registry-image.txt
           echo "WEB_IMAGE=$(cat export/registry-image.txt)" >> "$GITHUB_ENV"
 
-      - name: Verify revision label and execute published runtime
+      - name: Verify revision label, platform and runtime of the published image
         env:
           IMAGE_TAG: ${{ inputs.image-tag }}
+          PLATFORM: ${{ inputs.platform }}
         run: |
           LABEL_REVISION=$(docker image inspect "$WEB_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
           [ "$LABEL_REVISION" = "$EXPECTED_REVISION" ] || { echo "revision label $LABEL_REVISION != tag v$IMAGE_TAG commit $EXPECTED_REVISION"; exit 1; }
-          docker run --rm --platform linux/amd64 --entrypoint node "$WEB_IMAGE" -e 'const r={node:process.version,platform:process.platform,arch:process.arch,version:require("/app/package.json").version};if(r.platform!=="linux"||r.arch!=="x64"||r.version!=="'"$IMAGE_TAG"'")process.exit(1);console.log(JSON.stringify(r))' > export/web-runtime.json
+          IMAGE_PLATFORM=$(docker image inspect "$WEB_IMAGE" --format '{{.Os}}/{{.Architecture}}')
+          [ "$IMAGE_PLATFORM" = "$PLATFORM" ] || { echo "image platform $IMAGE_PLATFORM != requested $PLATFORM"; exit 1; }
+          case "$PLATFORM" in
+            linux/amd64) EXPECTED_ARCH=x64 ;;
+            linux/arm64) EXPECTED_ARCH=arm64 ;;
+            *) echo "unsupported platform $PLATFORM"; exit 1 ;;
+          esac
+          docker run --rm --platform "$PLATFORM" -e EXPECTED_ARCH="$EXPECTED_ARCH" -e EXPECTED_VERSION="$IMAGE_TAG" --entrypoint node "$WEB_IMAGE" -e 'const r={node:process.version,platform:process.platform,arch:process.arch,version:require("/app/package.json").version};if(r.platform!=="linux"||r.arch!==process.env.EXPECTED_ARCH||r.version!==process.env.EXPECTED_VERSION)process.exit(1);console.log(JSON.stringify(r))' > export/web-runtime.json
           docker image inspect "$WEB_IMAGE" > export/image-inspect.json
 
       - name: Encrypt private image before uploading

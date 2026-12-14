@@ -121,7 +121,6 @@ services:
     build:
       context: ./services/embedding
       dockerfile: Dockerfile
-    platform: linux/amd64
     volumes:
       - embedding-model-cache:/models
     restart: unless-stopped
