@@ -15,21 +15,11 @@ export const buildIdToSlug = (
   return map
 }
 
-const remapHref = (
-  url: string,
-  idToSlug: Map<string, string>,
-): string | null => {
-  const m = url.match(NOTION_ID_RE)
-  if (!m) return null
-  const slug = idToSlug.get(m[1].toLowerCase())
-  return slug ? `/${slug}` : null
-}
-
 type RichText = unknown[]
 
 const rewriteRichText = (
   rt: unknown,
-  idToSlug: Map<string, string>,
+  remapHref: (href: string) => string | null,
 ): unknown => {
   if (!Array.isArray(rt)) return rt
   let changed = false
@@ -39,7 +29,7 @@ const rewriteRichText = (
     let segChanged = false
     const newAnno = annotations.map((a) => {
       if (Array.isArray(a) && a[0] === "a" && typeof a[1] === "string") {
-        const replaced = remapHref(a[1], idToSlug)
+        const replaced = remapHref(a[1])
         if (replaced) {
           segChanged = true
           return ["a", replaced]
@@ -59,9 +49,23 @@ const rewriteRichText = (
 export const rewriteRecordMapInternalLinks = (
   recordMap: ExtendedRecordMap | null,
   idToSlug: Map<string, string>,
+  siteUrl: string,
 ): ExtendedRecordMap | null => {
   if (!recordMap) return recordMap
   if (idToSlug.size === 0) return recordMap
+
+  const origin = new URL(siteUrl).origin
+  const publicPostPaths = new Set(Array.from(idToSlug.values(), (slug) => `/${encodeURIComponent(slug)}`))
+  const remapHref = (href: string): string | null => {
+    const notionId = href.match(NOTION_ID_RE)?.[1]
+    if (notionId) {
+      const slug = idToSlug.get(notionId.toLowerCase())
+      return slug ? `/${slug}` : null
+    }
+    if (!href.startsWith(`${origin}/`)) return null
+    const { pathname, search, hash } = new URL(href)
+    return publicPostPaths.has(pathname) ? `${pathname}${search}${hash}` : null
+  }
 
   let blockChanged = false
   const newBlocks: ExtendedRecordMap["block"] = {}
@@ -75,7 +79,7 @@ export const rewriteRecordMapInternalLinks = (
     let anyChanged = false
     const newProps: Record<string, unknown> = { ...props }
     for (const key of Object.keys(props)) {
-      const newRT = rewriteRichText(props[key], idToSlug)
+      const newRT = rewriteRichText(props[key], remapHref)
       if (newRT !== props[key]) {
         newProps[key] = newRT
         anyChanged = true

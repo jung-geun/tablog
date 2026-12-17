@@ -25,6 +25,7 @@ import ArticleFlow from "src/components/ArticleFlow"
 import { normalizeArticleHeadings } from "./headings"
 import { createPreviewPageLink } from "./PageLink"
 import { normalizeStandalonePageLinks } from "./standalonePageLinks"
+import { CONFIG } from "site.config"
 
 // core styles shared by all of react-notion-x (required)
 import "react-notion-x/src/styles.css"
@@ -130,11 +131,10 @@ const NotionRenderer: FC<Props> = ({ recordMap, manualAds = false }) => {
     [allPosts, idToSlug, standaloneLinks.targets]
   )
 
-  // Pre-rewrite the recordMap so any inline notion.so link that points to a
-  // sibling post becomes /{slug} BEFORE react-notion-x renders it. This avoids
-  // post-render DOM mutation; the rendered <a> already has the correct href.
+  // Resolve Notion references and canonical post links before rendering so
+  // the resulting anchors support the editor's in-app navigation.
   const internalRecordMap = useMemo(
-    () => rewriteRecordMapInternalLinks(standaloneLinks.recordMap, idToSlug),
+    () => rewriteRecordMapInternalLinks(standaloneLinks.recordMap, idToSlug, CONFIG.link),
     [standaloneLinks.recordMap, idToSlug]
   )
   const renderedRecordMap = useMemo(
