@@ -107,14 +107,15 @@ const DetailPage: NextPageWithLayout = () => {
     }
   }
 
+  const profile = post.slug === CONFIG.aboutSlug
   const meta = {
-    title: post.title,
+    title: profile ? `${CONFIG.profile.name} · ${CONFIG.profile.role} | ${CONFIG.blog.title}` : post.title,
     date: publishedDate(post),
     modifiedDate: modifiedDate(post),
     authors: post.author?.map((author) => author.name.trim()).filter(Boolean),
     image,
     description: getArticleDescription(summaryText(post.summary), post.recordMap, post.id),
-    type: post.type[0],
+    type: profile ? "ProfilePage" : post.type[0],
     url: postUrl(post.slug),
     alternateMarkdownUrl: markdownUrl(post.slug),
   }

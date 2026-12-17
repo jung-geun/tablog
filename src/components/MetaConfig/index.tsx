@@ -19,6 +19,7 @@ export type MetaConfigProps = {
 const MetaConfig: React.FC<MetaConfigProps> = (props) => {
   const canonical = absoluteUrl(props.url)
   const article = props.type === "Post" || props.type === "Paper"
+  const profile = props.type === "ProfilePage"
   const published = validDate(props.date)
   const modified = validDate(props.modifiedDate)
   const authors = props.authors?.length ? props.authors : [CONFIG.profile.name]
@@ -57,10 +58,11 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
         inLanguage: CONFIG.lang, author: { "@id": person["@id"] },
       },
       {
-        "@type": article ? "BlogPosting" : "WebPage", "@id": `${canonical}#content`,
+        "@type": profile ? "ProfilePage" : article ? "BlogPosting" : "WebPage", "@id": `${canonical}#content`,
         url: canonical, ...(article ? { headline: props.title } : { name: props.title }),
         description: props.description, image, inLanguage: CONFIG.lang,
         isPartOf: { "@id": `${home}#website` },
+        ...(profile ? { mainEntity: { "@id": person["@id"] } } : {}),
         ...(article ? {
           mainEntityOfPage: canonical,
           author: authors.map((name) => name === CONFIG.profile.name

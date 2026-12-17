@@ -14,6 +14,7 @@ function sendResponse(
   body: string
 ) {
   res.statusCode = status
+  res.setHeader("X-Robots-Tag", "noindex")
   for (const [key, value] of Object.entries(headers)) {
     res.setHeader(key, value)
   }

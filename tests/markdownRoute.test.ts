@@ -125,6 +125,7 @@ describe("/api/markdown/[slug] with the real exporter", () => {
     expect(res.statusCode).toBe(200)
     expect(res.body).toBe(expectedMarkdown)
     expect(res.headers).toEqual({
+      "x-robots-tag": "noindex",
       "content-type": "text/markdown; charset=utf-8",
       "content-disposition": 'inline; filename="hello-world.md"',
       "cache-control": "no-store",
@@ -139,6 +140,7 @@ describe("/api/markdown/[slug] with the real exporter", () => {
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body)).toEqual(expectedDocument)
     expect(res.getHeader("content-type")).toBe("application/json; charset=utf-8")
+    expect(res.getHeader("x-robots-tag")).toBe("noindex")
     expect(res.getHeader("content-disposition")).toBeUndefined()
     expect(res.getHeader("cache-control")).toBe("no-store")
     expect(res.getHeader("link")).toBe('<https://blog.pieroot.xyz/hello-world>; rel="canonical"')
