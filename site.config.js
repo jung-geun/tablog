@@ -94,7 +94,7 @@ const CONFIG = {
     },
   },
   // About is a permanent top-level document in the editor chrome.
-  aboutSlug: "about",
+  aboutSlug: "backend-ai-infrastructure-developer",
 
   // stack/skills for About page widget (optional — remove to hide StackGrid)
   stack: {
