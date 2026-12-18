@@ -1,16 +1,15 @@
 import styled from "@emotion/styled"
 import Link from "next/link"
+import { useHasAbout } from "src/hooks/useHasAbout"
+import { ABOUT_PATH } from "src/libs/utils/notion/publication"
 
 const NavBar: React.FC = () => {
-  const links = [{ id: 1, name: "About", to: "/about" }]
+  const hasAbout = useHasAbout()
+  if (!hasAbout) return null
   return (
     <StyledWrapper className="">
       <ul>
-        {links.map((link) => (
-          <li key={link.id}>
-            <Link href={link.to}>{link.name}</Link>
-          </li>
-        ))}
+        <li><Link href={ABOUT_PATH}>About</Link></li>
       </ul>
     </StyledWrapper>
   )

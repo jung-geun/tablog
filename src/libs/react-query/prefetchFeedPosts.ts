@@ -3,6 +3,7 @@ import { queryKey } from "src/constants/queryKey"
 import { filterPosts } from "src/libs/utils/notion"
 import type { FilterPostsOptions } from "src/libs/utils/notion/filterPosts"
 import type { TPosts } from "src/types"
+import { isAboutPost } from "src/libs/utils/notion/publication"
 
 // The post list rendered by the editor sidebar (FileTree), the command palette and the feed.
 export const FEED_POSTS_FILTER: FilterPostsOptions = {
@@ -17,6 +18,7 @@ export const prefetchFeedPosts = async (
   allPosts: TPosts
 ): Promise<TPosts> => {
   const posts = filterPosts(allPosts, FEED_POSTS_FILTER)
+  queryClient.setQueryData(queryKey.hasAbout(), allPosts.some(isAboutPost))
   await queryClient.prefetchQuery({
     queryKey: queryKey.posts(),
     queryFn: () => posts,

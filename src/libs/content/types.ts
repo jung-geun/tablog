@@ -34,6 +34,7 @@ export type ContentState = {
   initialized: boolean
   lastReconciledAt: number
   lastFullAt: number
+  aboutIds?: string[]
   entries: Record<string, RegistryEntry>
   pending: Record<string, { attempts: number; nextAttemptAt: number }>
   events: Record<string, number>
@@ -42,6 +43,7 @@ export type ContentState = {
 }
 export type ContentSnapshot = {
   posts: TPosts
+  aboutIds: string[]
   recordMaps: Record<string, ExtendedRecordMap>
   redirects: Record<string, string>
   revision: number

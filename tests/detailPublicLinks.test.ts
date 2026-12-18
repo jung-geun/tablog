@@ -22,7 +22,7 @@ it("keeps public Page and detail-only mentions navigable after hydration without
     id: "11111111-1111-1111-1111-111111111111", slug: "article", title: "Article", summary: "Summary",
     type: ["Post"], status: ["Public"], date: { start_date: "2026-01-01" }, createdTime: "2026-01-01", fullWidth: false,
   }
-  const page: TPost = { ...post, id: "22222222-2222-2222-2222-222222222222", slug: "about", type: ["Page"] }
+  const page: TPost = { ...post, id: "22222222-2222-2222-2222-222222222222", slug: "information", type: ["Page"] }
   const detailOnly: TPost = { ...post, id: "33333333-3333-3333-3333-333333333333", slug: "detail-only", status: ["PublicOnDetail"] }
   const privatePage: TPost = { ...page, id: "44444444-4444-4444-4444-444444444444", slug: "private-page", status: ["Private"] }
   const blocks = [
@@ -50,7 +50,7 @@ it("keeps public Page and detail-only mentions navigable after hydration without
       post: detail, article: { title: "Translated article", summary: "Translated summary", recordMap: detail.recordMap },
       allPosts: links, siteUrl: "https://example.com",
     })!
-    expect(document.markdown).toContain("[About](https://example.com/about)")
+    expect(document.markdown).toContain("[About](https://example.com/information)")
     expect(document.markdown).toContain("[Detail](https://example.com/detail-only)")
     expect(links).toEqual([post, page, detailOnly].map(({ id, slug }) => ({ id, slug })))
     expect(client.getQueryData<TPost[]>(queryKey.posts())?.map(row => row.slug)).toEqual([post.slug])

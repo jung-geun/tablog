@@ -5,6 +5,7 @@ import { renderPostMarkdown, renderPostMarkdownDocument } from "src/libs/utils/n
 import { markdownUrl, postUrl, publicDetails } from "src/libs/seo"
 import { CONFIG } from "site.config"
 import { errorLog } from "src/libs/utils/logger"
+import { isAboutPost } from "src/libs/utils/notion/publication"
 
 function sendResponse(
   req: NextApiRequest,
@@ -73,11 +74,12 @@ export default async function handler(
       if (targetSlug && targetSlug !== slug) {
         const target = filteredPosts.find((candidate) => candidate.slug === targetSlug)
         if (target) {
-          return sendResponse(req, res, 308, {
+          const permanent = !isAboutPost(target)
+          return sendResponse(req, res, permanent ? 308 : 307, {
             "Content-Type": "text/plain; charset=utf-8",
             "Cache-Control": "no-store",
             Location: `${markdownUrl(target.slug)}${sourceMapQuery}`,
-          }, "Permanent Redirect\n")
+          }, permanent ? "Permanent Redirect\n" : "Temporary Redirect\n")
         }
       }
     }

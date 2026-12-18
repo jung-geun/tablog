@@ -4,6 +4,8 @@ import { useRouter } from "next/compat/router"
 import styled from "@emotion/styled"
 import { queryOptions, skipToken, useQueries } from "@tanstack/react-query"
 import usePostsQuery from "src/hooks/usePostsQuery"
+import { useHasAbout } from "src/hooks/useHasAbout"
+import { ABOUT_PATH, isAboutPost } from "src/libs/utils/notion/publication"
 import { useCategoriesQuery } from "src/hooks/useCategoriesQuery"
 import { useSeriesQuery } from "src/hooks/useSeriesQuery"
 import { CONFIG } from "site.config"
@@ -150,6 +152,7 @@ const SectionHeader = ({ label, sectionKey, isExpanded, onToggle, folder = false
 const FileTree = () => {
   const router = useRouter()
   const posts = usePostsQuery()
+  const hasAbout = useHasAbout()
   const categories = useCategoriesQuery()
   const series = useSeriesQuery()
   const activeSlug = typeof router?.query.slug === "string" ? router.query.slug : undefined
@@ -178,7 +181,7 @@ const FileTree = () => {
   const feedBySlug = new Map(posts.map((post) => [post.slug, post]))
   const openPosts = candidateSlugs.flatMap((slug, index): TPost[] => {
     const post = feedBySlug.get(slug) ?? openDetails[index]?.data
-    return !post || post.type[0] === "Page" || post.slug === CONFIG.aboutSlug ? [] : [post]
+    return !post || post.type[0] === "Page" || isAboutPost(post) ? [] : [post]
   })
   const categoryEntries = Object.entries(categories).filter(([name]) => name !== DEFAULT_CATEGORY)
   const renderPost = (post: TPost) => <PostTreeItem key={post.slug} post={post} isActive={post.slug === activeSlug} href={`/${encodeURIComponent(post.slug)}`} />
@@ -218,7 +221,7 @@ const FileTree = () => {
     <SectionHeader label="public" sectionKey="public" folder isExpanded={expanded.public} onToggle={() => toggleSection("public")} />
     {expanded.public && <div id="tree-section-public" className="folder-contents">{["sitemap.xml", "rss.xml"].map((name) => <a key={name} href={`/${name}`} target="_blank" rel="noopener noreferrer" className="file-item"><FileIcon name={name} /><span className="file-name">{name}</span></a>)}</div>}
     <Link href="/" className="file-item"><WorkbenchIcon name="book" /><span className="file-name">Welcome</span></Link>
-    {CONFIG.aboutSlug && <Link href={`/${CONFIG.aboutSlug}`} prefetch={false} className="file-item"><FileIcon name="about.md" /><span className="file-name">about.md</span></Link>}
+    {hasAbout && <Link href={ABOUT_PATH} prefetch={false} className="file-item"><FileIcon name="about.md" /><span className="file-name">about.md</span></Link>}
       </div>}
     </section>
   </StyledWrapper>

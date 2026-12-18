@@ -8,6 +8,7 @@ import { emptyContentState, type RegistryEntry, type ContentSnapshot, type Conte
 import { queueValidationWarning, queueIndexNow, drainNotifications } from "./notifications"
 import { snapshotOf } from "./snapshot"
 import { reconcilePostEmbeddings } from "src/apis/vector/postEmbeddings"
+import { ABOUT_PATH, aboutCandidateIds, isAboutPost } from "src/libs/utils/notion/publication"
 
 export type { ContentSnapshot, GraphDelta } from "./types"
 const FULL_INTERVAL = 24 * 60 * 60 * 1000
@@ -55,6 +56,7 @@ function dependentPaths(before?: TPost, after?: TPost): string[] {
   return paths
 }
 function affectedIds(state: ContentState, path: string): string[] {
+  if (path === ABOUT_PATH) return state.aboutIds ?? []
   if (COLLECTION_PATHS.includes(path)) return []
   if (/^\/(categories|series)\/[^/?#]+$/.test(path)) {
     const [, kind, encoded] = path.split("/")
@@ -91,6 +93,7 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
     let completed = 0
     let changed = 0
     const wasInitialized = state.initialized
+    const before = snapshotOf(state)
     const pathIds = options.path ? affectedIds(state, options.path) : []
     const force = new Set<string>(options.path && /^\/(categories|series)\//.test(options.path) ? [] : pathIds)
     for (const id of force) state.pending[id] ||= { attempts: 0, nextAttemptAt: 0 }
@@ -106,6 +109,7 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
     for (const item of metadata) updates[normalizePageId(item.id)] = item
     if (full) {
       for (const entry of Object.values(state.entries)) if (!updates[entry.id]) updates[entry.id] = { id: entry.id, lastEdited: "deleted" }
+      for (const id of before.aboutIds) if (!updates[id]) updates[id] = { id, lastEdited: "deleted" }
     }
     for (const entry of Object.values(state.entries)) {
       if (entry.future && Date.parse(entry.future.date.start_date) <= started) state.pending[entry.id] ||= { attempts: 0, nextAttemptAt: 0 }
@@ -124,13 +128,20 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
       if (item.post) candidates[id] = item.post
       else delete candidates[id]
     }
+    const updatedAboutIds = aboutCandidateIds(Object.values(updates).flatMap(item =>
+      item.post && !item.warning ? [item.post] : []), started)
+    state.aboutIds = [...new Set([
+      ...before.aboutIds.filter(id => !Object.hasOwn(updates, id)),
+      ...updatedAboutIds,
+    ])].sort()
     const slugOwners: Record<string, string[]> = {}
     for (const [id, post] of Object.entries(candidates)) {
+      if (isAboutPost(post)) continue
       if (!Object.hasOwn(slugOwners, post.slug)) slugOwners[post.slug] = []
       slugOwners[post.slug].push(id)
     }
     const publishedOwners: Record<string, string> = {}
-    for (const entry of Object.values(state.entries)) if (entry.post) publishedOwners[entry.post.slug] = entry.id
+    for (const entry of Object.values(state.entries)) if (entry.post && !isAboutPost(entry.post)) publishedOwners[entry.post.slug] = entry.id
     for (const ids of Object.values(slugOwners)) {
       if (ids.length < 2) continue
       const incumbent = ids.find(id => publishedOwners[candidates[id].slug] === id)
@@ -142,6 +153,7 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
     }
     const staged: Record<string, RegistryEntry> = {}
     const visiblePosts = Object.entries(candidates).filter(([id, post]) =>
+      (!isAboutPost(post) || (state.aboutIds?.length === 1 && state.aboutIds[0] === id)) &&
       !updates[id]?.warning && Date.parse(post.date.start_date) <= started).map(([, post]) => post)
     const paths = new Set<string>()
     const upserted: TPosts = []
@@ -161,7 +173,7 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
       const eligible = !item.warning && item.post && Date.parse(item.post.date.start_date) <= started
       let entry: RegistryEntry = {
         id, lastEdited: item.lastEdited, metadataHash, warning: item.warning,
-        slugHistory: [...new Set([...(previous?.slugHistory || []), ...(item.post ? [item.post.slug] : [])])],
+        slugHistory: [...new Set([...(previous?.slugHistory || []), ...(item.post && !isAboutPost(item.post) ? [item.post.slug] : [])])],
       }
       if (eligible && item.post) {
         const editMinuteEnd = Math.floor(Date.parse(item.lastEdited) / 60_000) * 60_000 + 60_000
@@ -199,7 +211,7 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
     do {
       deferred = false
       for (const [id, entry] of Object.entries(staged)) {
-        if (!entry.post) continue
+        if (!entry.post || isAboutPost(entry.post)) continue
         const owner = publishedOwners[entry.post.slug]
         if (!owner || owner === id) continue
         const retained = staged[owner] ?? state.entries[owner]
@@ -232,10 +244,25 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
       state.entries[id] = entry
       delete state.pending[id]
     }
+    const after = snapshotOf(state)
+    const aboutChanged = before.aboutIds.join(",") !== after.aboutIds.join(",") ||
+      before.posts.find(isAboutPost)?.id !== after.posts.find(isAboutPost)?.id
+    if (aboutChanged) {
+      COLLECTION_PATHS.forEach(path => paths.add(path))
+      const candidateIds = new Set([...before.aboutIds, ...after.aboutIds])
+      for (const post of [...before.posts, ...after.posts]) {
+        if (candidateIds.has(normalizePageId(post.id))) dependentPaths(post).forEach(path => paths.add(path))
+      }
+      for (const slug of new Set([...Object.keys(before.redirects), ...Object.keys(after.redirects)])) {
+        if (before.redirects[slug] !== after.redirects[slug]) paths.add(`/${encodeURIComponent(slug)}`)
+      }
+      indexPaths.add(ABOUT_PATH)
+    }
+    paths.delete(ABOUT_PATH) // /about is rendered per request.
     state.lastReconciledAt = started
     if (full) state.lastFullAt = started
     if (Object.keys(state.pending).length === 0) state.initialized = true
-    if (changed || (!wasInitialized && state.initialized)) state.revision++
+    if (changed || aboutChanged || (!wasInitialized && state.initialized)) state.revision++
     if (paths.size) {
       state.effects.push({ id: randomUUID(), revision: state.revision, paths: [...paths], upserted, deletedIds, graphDone: false })
       queueIndexNow(state, [...indexPaths])
@@ -244,14 +271,14 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
     // Durable outbox entries survive any request crash and are removed only after
     // successful graph/path work.
     await save(state)
-    if (state.initialized && options.path) {
+    if (state.initialized && options.path && options.path !== ABOUT_PATH) {
       state.effects.push({ id: randomUUID(), revision: state.revision, paths: [options.path], upserted: [], deletedIds: [], graphDone: true })
       await save(state)
     }
     if (state.initialized && options.cold) {
       const snap = snapshotOf(state)
       const queued = new Set(state.effects.flatMap(effect => effect.paths))
-      const coldPaths = [...new Set([...COLLECTION_PATHS, ...snap.posts.flatMap(post => dependentPaths(undefined, post))])].filter(path => !queued.has(path))
+      const coldPaths = [...new Set([...COLLECTION_PATHS, ...snap.posts.flatMap(post => dependentPaths(undefined, post))])].filter(path => path !== ABOUT_PATH && !queued.has(path))
       if (coldPaths.length) {
         state.effects.push({ id: randomUUID(), revision: state.revision, paths: coldPaths, upserted: [], deletedIds: [], graphDone: true })
         await save(state)
@@ -275,7 +302,7 @@ export async function reconcileContent(options: ReconcileOptions): Promise<Recon
           if (attemptedPaths.has(path)) continue
           attemptedPaths.add(path)
           try {
-            await options.revalidate(path)
+            if (path !== ABOUT_PATH) await options.revalidate(path)
             for (const queuedEffect of state.effects) queuedEffect.paths = queuedEffect.paths.filter(candidate => candidate !== path)
             completed++
             progressed = true

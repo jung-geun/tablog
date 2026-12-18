@@ -451,6 +451,79 @@ describe("content registry public lifecycle", () => {
     expect(graphDelta.mock.calls[0][0]).toEqual({ revision: snapshot.revision, upserted: [], deletedIds: [A_ID] })
   })
 
+  it("keeps About at the fixed route and only aliases a prior address of the same page", async () => {
+    await bootstrap()
+    publish({ ...a, slug: "about", status: ["About"], type: [], lastEditedTime: NEXT_EDIT }, "Profile")
+    await reconcileContent({ revalidate })
+    expect(await getContentPostBySlug("about")).toMatchObject({ id: A_ID, status: ["About"] })
+    expect(await getSlugRedirect("alpha")).toBe("about")
+    expect(await getSlugRedirect("beta")).toBeNull()
+    expect(revalidate).not.toHaveBeenCalledWith("/about")
+
+    publish({ ...a, title: "Changed by Notion AI", slug: "about", status: ["About"] }, "Profile")
+    await reconcileContent({ full: true, revalidate })
+    expect(await getContentPostBySlug("about")).toMatchObject({ id: A_ID, title: "Changed by Notion AI" })
+    expect(await getSlugRedirect("alpha")).toBe("about")
+
+    publish(post(C_ID, "alpha"), "A different article")
+    await reconcileContent({ full: true, revalidate })
+    expect(await getContentPostBySlug("alpha")).toMatchObject({ id: C_ID })
+    expect(await getSlugRedirect("alpha")).toBeNull()
+    liveMetadata.delete(normalizePageId(C_ID))
+    await reconcileContent({ full: true, revalidate })
+    expect(await getSlugRedirect("alpha")).toBeNull()
+  })
+
+  it("suppresses all About candidates and aliases on a conflict even if a candidate body fails", async () => {
+    await bootstrap()
+    publish({ ...a, slug: "about", status: ["About"] }, "Previously visible profile")
+    await reconcileContent({ full: true, revalidate })
+    expect(await getSlugRedirect("alpha")).toBe("about")
+    publish(post(C_ID, "about", { status: ["About"] }), "Conflicting profile")
+    liveBodies.delete(normalizePageId(C_ID))
+    clearEffects()
+    await reconcileContent({ full: true, revalidate })
+    const conflicted = await readContentSnapshot(false)
+    expect(conflicted.aboutIds).toEqual([A_KEY, normalizePageId(C_ID)])
+    expect(conflicted.posts).toEqual([expect.objectContaining({ slug: "beta" })])
+    expect(await readContentRecordMap(A_ID)).toBeNull()
+    expect(await getSlugRedirect("alpha")).toBeNull()
+    expect(revalidate).toHaveBeenCalledWith("/alpha")
+    expect(revalidate).not.toHaveBeenCalledWith("/about")
+
+    liveMetadata.delete(normalizePageId(C_ID))
+    jest.setSystemTime(NOW + 180_000)
+    await reconcileContent({ full: true, revalidate })
+    expect(await getContentPostBySlug("about")).toMatchObject({ id: A_ID })
+    expect(await getSlugRedirect("alpha")).toBe("about")
+    liveMetadata.delete(A_KEY)
+    await reconcileContent({ full: true, revalidate })
+    expect((await readContentSnapshot(false)).aboutIds).toEqual([])
+    expect(await getSlugRedirect("alpha")).toBeNull()
+    expect(await getContentPostBySlug("about")).toBeUndefined()
+  })
+
+  it("persists a conflict during initial reconciliation before every body is available", async () => {
+    publish({ ...a, slug: "about", status: ["About"] }, "First profile")
+    publish({ ...b, slug: "about", status: ["About"] }, "Second profile")
+    liveBodies.delete(normalizePageId(B_ID))
+    await reconcileContent({ full: true })
+
+    const { readPublicationSnapshot } = jest.requireActual<typeof ContentSelectors>("src/libs/content/registry")
+    expect(await readPublicationSnapshot()).toBeNull()
+    expect(await readPublicationSnapshot(true)).toMatchObject({
+      initialized: false,
+      aboutIds: [A_KEY, normalizePageId(B_ID)],
+      posts: [],
+      recordMaps: {},
+    })
+    expect(await readContentRecordMap(A_ID)).toBeNull()
+
+    liveMetadata.delete(normalizePageId(B_ID))
+    await reconcileContent({ full: true })
+    expect(await readPublicationSnapshot(true)).toMatchObject({ aboutIds: [A_KEY] })
+  })
+
   it("never resurrects an old redirect after another page reclaims that alias and is deleted", async () => {
     await bootstrap()
     publish({ ...a, slug: "renamed-alpha", lastEditedTime: NEXT_EDIT }, "Alpha original body")

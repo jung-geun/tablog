@@ -12,7 +12,7 @@ export type AppPropsWithLayout = AppProps & {
   Component: NextPageWithLayout
 }
 
-export type TPostStatus = "Private" | "Public" | "PublicOnDetail"
+export type TPostStatus = "Private" | "Public" | "PublicOnDetail" | "About"
 export type TPostType = "Post" | "Paper" | "Page"
 
 export type TPost = {

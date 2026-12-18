@@ -189,7 +189,7 @@ NEXT_PUBLIC_GOOGLE_ADSENSE_DISABLE=false
 | 프로퍼티명 | 타입 | 설명 |
 |---|---|---|
 | `Title` | title | 글 제목 |
-| `Status` | select | `Public` · `PublicOnDetail` · `Private` |
+| `Status` | select | `Public` · `PublicOnDetail` · `Private` · `About` |
 | `Type` | select | `Post` · `Paper` · `Page` |
 | `Slug` | url | URL 경로 (예: `my-first-post`) |
 | `Date` | date | 발행일 |
@@ -199,6 +199,12 @@ NEXT_PUBLIC_GOOGLE_ADSENSE_DISABLE=false
 | `Summary` | rich_text | 요약 (피드 카드에 표시) |
 | `Thumbnail` | files 또는 url | 실제 글 썸네일 (Welcome Recent·Series · 검색 결과 · 카테고리/시리즈 상세 · 시리즈 대표 카드 · 본문 상단 히어로) |
 | `접속자수` | number | 서버가 계산해 Notion에 동기화하는 페이지별 고유 방문자 수 |
+
+소개 페이지를 사용하려면 기존 `Status` 선택 속성에 `About` 옵션을 추가하세요.
+새 코드가 준비된 뒤 소개할 페이지 한 건의 `Status`를 `About`으로 바꾸고 콘텐츠를 동기화하세요.
+발행 가능한 후보가 한 건이면 홈과 탐색 메뉴에서 `/about`을 열 수 있습니다.
+발행일이 지났고 보관되거나 휴지통에 있지 않은 페이지를 셉니다. 후보가 없으면 `/about`은 404를 반환합니다. 후보가 여러 건이면 `/about`은 500을 반환하고 서버 로그에 후보 ID를 기록합니다.
+같은 Notion 페이지의 이전 주소는 운영 콘텐츠 저장소에 주소 이력이 있고 다른 글과 충돌하지 않을 때 `/about`으로 연결됩니다.
 
 #### `comments` (댓글)
 | 프로퍼티명 | 타입 | 설명 |

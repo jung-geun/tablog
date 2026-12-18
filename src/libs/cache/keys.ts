@@ -17,7 +17,7 @@ const BG_VERSION = "v5"
 const ONT_VERSION = "v2"
 const OG_VERSION = "v2"
 // v3 joins rich text and enforces public status, path and publication date.
-const POSTS_VERSION = "v3"
+const POSTS_VERSION = "v4"
 
 export const keys = {
   posts: (dataSourceId: string) => `posts:${POSTS_VERSION}:${dataSourceId}`,

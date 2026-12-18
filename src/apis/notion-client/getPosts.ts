@@ -1,10 +1,12 @@
 import { CONFIG } from "site.config"
 import type { TPosts } from "src/types"
+import type { ExtendedRecordMap } from "notion-types"
 import { isFullPage } from "@notionhq/client"
 import { getOfficialNotionClient } from "./notionClient"
 import { cacheStore, keys } from "src/libs/cache"
-import { readContentSnapshot } from "src/libs/content/registry"
+import { readPublicationSnapshot } from "src/libs/content/registry"
 import { normalizeNotionPost, selectPublicPosts } from "./postModel"
+import { aboutCandidateIds, isAboutPost, isPublicPost, publishAbout } from "src/libs/utils/notion/publication"
 
 const POSTS_TTL_MS = Math.floor((CONFIG.revalidateTime / 2) * 1000)
 
@@ -26,27 +28,40 @@ const writePageIndex = async (dataSourceId: string, posts: TPosts) => {
 
 export const getPageIndex = async (): Promise<TPageIndex> => buildPageIndex(await getPosts())
 
-export const getPosts = async (options?: { bypassCache?: boolean }): Promise<TPosts> => {
+type Publication = { posts: TPosts; aboutIds: string[]; aboutRecordMap?: ExtendedRecordMap }
+
+export const getPublication = async (options?: { bypassCache?: boolean; acceptPendingAbout?: boolean }): Promise<Publication> => {
   const dataSourceId = process.env.NOTION_DATASOURCE_ID
   if (!dataSourceId) {
-    if (process.env.NEXT_PHASE === "phase-production-build") return []
+    if (process.env.NEXT_PHASE === "phase-production-build") return { posts: [], aboutIds: [] }
     throw new Error("NOTION_DATASOURCE_ID is required")
   }
 
-  if (!options?.bypassCache) {
-    const snapshot = await readContentSnapshot()
-    if (snapshot !== null) return selectPublicPosts(snapshot)
+  const snapshot = options?.bypassCache ? null : await readPublicationSnapshot(true)
+  const publishedAbout = snapshot?.posts.find(isAboutPost)
+  const aboutRecordMap = publishedAbout && snapshot?.recordMaps[publishedAbout.id]
+  if (snapshot && (snapshot.initialized || options?.acceptPendingAbout)) {
+    return { posts: selectPublicPosts(snapshot.posts), aboutIds: snapshot.aboutIds, aboutRecordMap }
   }
 
-  const fetchPosts = async () => selectPublicPosts(await fetchNotionPosts())
-  const posts = options?.bypassCache
-    ? await fetchPosts()
-    : await cacheStore.getOrSet(keys.posts(dataSourceId), POSTS_TTL_MS, fetchPosts)
+  const fetchCandidates = async () => (await fetchNotionPosts()).filter(post => isPublicPost(post))
+  const candidates = options?.bypassCache
+    ? await fetchCandidates()
+    : await cacheStore.getOrSet(keys.posts(dataSourceId), POSTS_TTL_MS, fetchCandidates)
 
-  if (options?.bypassCache) await cacheStore.set(keys.posts(dataSourceId), posts, POSTS_TTL_MS)
+  if (options?.bypassCache) await cacheStore.set(keys.posts(dataSourceId), candidates, POSTS_TTL_MS)
+  const aboutIds = snapshot?.aboutIds ?? aboutCandidateIds(candidates)
+  const live = selectPublicPosts(candidates)
+  const posts = snapshot ? publishAbout([
+    ...live.filter(post => !isAboutPost(post)),
+    ...(publishedAbout ? [publishedAbout] : []),
+  ], aboutIds) : live
   await writePageIndex(dataSourceId, posts)
-  return posts
+  return { posts, aboutIds, aboutRecordMap }
 }
+
+export const getPosts = async (options?: { bypassCache?: boolean }): Promise<TPosts> =>
+  (await getPublication(options)).posts
 
 export async function fetchNotionPosts(options?: { editedSince?: string }): Promise<TPosts> {
   const dataSourceId = process.env.NOTION_DATASOURCE_ID

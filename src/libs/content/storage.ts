@@ -25,7 +25,7 @@ import type { ContentState } from "./types"
 const postEnvelope = z.object({
   id: z.string(), date: z.object({ start_date: z.string() }),
   type: z.array(z.enum(["Post", "Paper", "Page"])), slug: z.string(),
-  title: z.string(), status: z.array(z.enum(["Private", "Public", "PublicOnDetail"])),
+  title: z.string(), status: z.array(z.enum(["Private", "Public", "PublicOnDetail", "About"])),
   createdTime: z.string(), fullWidth: z.boolean(),
   tags: z.array(z.string()).optional(), category: z.array(z.string()).optional(),
   series: z.array(z.string()).optional(), summary: z.string().optional(),
@@ -39,6 +39,7 @@ const stateEnvelope = z.object({
   initialized: z.boolean(),
   lastReconciledAt: z.number().finite().nonnegative(),
   lastFullAt: z.number().finite().nonnegative(),
+  aboutIds: z.array(z.string()).optional(),
   entries: z.record(z.string(), z.object({
     id: z.string(), lastEdited: z.string(), metadataHash: z.string(),
     bodyCheckedAt: z.number().finite().nonnegative().optional(),
