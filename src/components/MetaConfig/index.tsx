@@ -35,7 +35,7 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
   const person = {
     "@type": "Person", "@id": `${home}#author`,
     name: CONFIG.profile.name, description: CONFIG.profile.bio, jobTitle: CONFIG.profile.role,
-    url: absoluteUrl(`/${encodeURIComponent(CONFIG.aboutSlug)}`),
+    url: home,
     image: absoluteUrl(CONFIG.profile.image),
     sameAs: [
       CONFIG.profile.github && `https://github.com/${CONFIG.profile.github}`,

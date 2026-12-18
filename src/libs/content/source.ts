@@ -32,9 +32,9 @@ export function parseContentMetadata(page: PageObjectResponse, dataSourceId: str
   const status = select(page, "status")
   const type = select(page, "type")
   const slug = text(page, "slug")
-  if (!["Public", "PublicOnDetail", "Private"].includes(status)) return { ...result, warning: "invalid-status" }
-  if (!["Post", "Paper", "Page"].includes(type)) return { ...result, warning: "invalid-type" }
-  if (!isContentSlug(slug)) return { ...result, warning: "invalid-slug" }
+  if (!["Public", "PublicOnDetail", "Private", "About"].includes(status)) return { ...result, warning: "invalid-status" }
+  if (status !== "About" && !["Post", "Paper", "Page"].includes(type)) return { ...result, warning: "invalid-type" }
+  if (status !== "About" && !isContentSlug(slug)) return { ...result, warning: "invalid-slug" }
   if (status === "Private") return result
   const dateProp = property(page, "date")
   const date = dateProp?.type === "date" ? dateProp.date?.start : undefined

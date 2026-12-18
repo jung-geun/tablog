@@ -93,9 +93,6 @@ const CONFIG = {
       appid: "", // Embed Code -> data-app-id value
     },
   },
-  // About is a permanent top-level document in the editor chrome.
-  aboutSlug: "about",
-
   // stack/skills for About page widget (optional — remove to hide StackGrid)
   stack: {
     Languages:   ["TypeScript", "Python", "Go", "Bash", "Rust", "C/C++", "SQL", "PHP", "Java"],

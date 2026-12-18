@@ -2,6 +2,7 @@ import { CONFIG } from "site.config"
 import type { TPost, TPosts } from "src/types"
 import { filterPosts } from "src/libs/utils/notion/filterPosts"
 import type { FilterPostsOptions } from "src/libs/utils/notion/filterPosts"
+import { ABOUT_SLUG, isAboutPost, isPublicPost } from "src/libs/utils/notion/publication"
 
 export const PUBLIC_DETAIL_FILTER: FilterPostsOptions = {
   acceptStatus: ["Public", "PublicOnDetail"],
@@ -9,7 +10,8 @@ export const PUBLIC_DETAIL_FILTER: FilterPostsOptions = {
 }
 
 export const publicDetails = (posts: TPosts): TPosts =>
-  filterPosts(posts, PUBLIC_DETAIL_FILTER)
+  [...filterPosts(posts, PUBLIC_DETAIL_FILTER).filter(post => post.slug !== ABOUT_SLUG),
+    ...posts.filter(post => post.slug === ABOUT_SLUG && isAboutPost(post) && isPublicPost(post))]
 
 export const absoluteUrl = (path: string): string => {
   const url = new URL(path, `${CONFIG.link.replace(/\/+$/, "")}/`)

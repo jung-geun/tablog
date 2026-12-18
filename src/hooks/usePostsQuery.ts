@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { z } from "zod"
 import { queryKey } from "src/constants/queryKey"
 import type { TPost } from "src/types"
+import { ABOUT_AVAILABLE_HEADER } from "src/libs/utils/notion/publication"
 
 const postListSchema: z.ZodType<TPost[]> = z.array(z.object({
   id: z.string(),
@@ -24,13 +25,16 @@ const postListSchema: z.ZodType<TPost[]> = z.array(z.object({
 }))
 
 const usePostsQuery = () => {
+  const client = useQueryClient()
   const { data } = useQuery<TPost[]>({
     queryKey: queryKey.posts(),
     queryFn: async () => {
       const response = await fetch("/api/posts")
       if (!response.ok) throw new Error("Publication metadata temporarily unavailable")
       const posts: unknown = await response.json()
-      return postListSchema.parse(posts)
+      const parsed = postListSchema.parse(posts)
+      client.setQueryData(queryKey.hasAbout(), response.headers.get(ABOUT_AVAILABLE_HEADER) === "1")
+      return parsed
     },
     staleTime: 60 * 1000,
     gcTime: 60 * 60 * 1000,

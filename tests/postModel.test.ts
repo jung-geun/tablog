@@ -1,5 +1,8 @@
 /** @jest-environment node */
 import { normalizeNotionPost, isPublicPost, isFeedPost, selectPublicPosts } from "src/apis/notion-client/postModel"
+import { parseContentMetadata, type ContentMetadata } from "src/libs/content/source"
+import type { PageObjectResponse } from "@notionhq/client"
+import { aboutCandidateIds } from "src/libs/utils/notion/publication"
 
 function page(properties: Record<string, unknown> = {}) {
   return {
@@ -18,6 +21,36 @@ function page(properties: Record<string, unknown> = {}) {
 }
 
 describe("Notion publication normalization", () => {
+  it("uses only the About status to assign the fixed route, even without a usable authored slug or type", () => {
+    const source = "12345678-1234-1234-1234-123456789abc"
+    const parse = (overrides = {}): ContentMetadata => parseContentMetadata({
+      ...page({
+        Status: { type: "select", select: { name: "About" } },
+        Slug: { type: "rich_text", rich_text: [] },
+        Type: { type: "select", select: null },
+      }),
+      parent: { type: "data_source_id", data_source_id: source },
+      ...overrides,
+    } as unknown as PageObjectResponse, source)
+    const first = parse().post!
+    expect(first).toMatchObject({ slug: "about", status: ["About"], type: [] })
+    expect(isPublicPost(first)).toBe(true)
+    expect(isFeedPost(first)).toBe(false)
+    expect(parse({ archived: true }).post).toBeUndefined()
+    expect(parse({ in_trash: true }).post).toBeUndefined()
+    const renamed = normalizeNotionPost(page({
+      Status: { type: "select", select: { name: "About" } },
+      Title: { type: "title", title: [{ plain_text: "Renamed author profile" }] },
+      Slug: { type: "rich_text", rich_text: [{ plain_text: "new-ai-slug" }] },
+    }))
+    expect(selectPublicPosts([renamed])).toEqual([renamed])
+    expect(renamed.slug).toBe("about")
+    const second = { ...first, id: "post-2" }
+    expect(aboutCandidateIds([first, second])).toEqual(["post1", "post2"])
+    expect(selectPublicPosts([first, second])).toEqual([])
+    expect(aboutCandidateIds([first, { ...second, date: { start_date: "2099-01-01" } }])).toEqual(["post1"])
+  })
+
   it("keeps the complete title, slug and summary across formatting segments", () => {
     const post = normalizeNotionPost(page())
     expect(post.title).toBe("Horizon 설치")

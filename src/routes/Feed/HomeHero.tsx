@@ -4,16 +4,19 @@ import { CONFIG } from "site.config"
 import WorkbenchIcon from "src/components/WorkbenchIcon"
 import { useWorkbench } from "src/layouts/RootLayout/EditorChrome/WorkbenchContext"
 import { useRouteChrome } from "src/layouts/RootLayout/EditorChrome/RouteChromeContext"
+import { useHasAbout } from "src/hooks/useHasAbout"
+import { ABOUT_PATH } from "src/libs/utils/notion/publication"
 
 const HomeHero = () => {
   const { setSidebarView, setSettingsOpen } = useWorkbench()
   const { setFileTreeOpen } = useRouteChrome()
+  const hasAbout = useHasAbout()
   return <>
     <header className="welcome-header">
       <h1>Welcome</h1><p className="workspace-name">{CONFIG.blog.title}</p>
       <div className="author-identity">
         {CONFIG.profile.image && <Image src={CONFIG.profile.image} alt="" width={36} height={36} />}
-        <div><Link href={`/${CONFIG.aboutSlug}`}>{CONFIG.profile.name}</Link><span>{CONFIG.profile.role}</span></div>
+        <div>{hasAbout ? <Link href={ABOUT_PATH}>{CONFIG.profile.name}</Link> : <strong>{CONFIG.profile.name}</strong>}<span>{CONFIG.profile.role}</span></div>
       </div>
       <p className="author-bio">{CONFIG.profile.bio}</p>
     </header>

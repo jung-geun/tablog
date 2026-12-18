@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { TPost } from "src/types"
 import { createProxyRequestUrl } from "src/libs/utils/image/proxyUtils"
+import { ABOUT_SLUG, isAboutPost } from "src/libs/utils/notion/publication"
 export { isPublicPost, isFeedPost, isSafePostSlug, sortPosts, selectPublicPosts } from "src/libs/utils/notion/publication"
 
 const richTextSchema = z.object({
@@ -65,7 +66,7 @@ export function normalizeNotionPost(value: unknown): TPost {
     } else if (prop.type === "select" || prop.type === "status") {
       const name = (prop.type === "select" ? prop.select : prop.status)?.name.trim()
       if (!name) continue
-      if (key === "status" && (name === "Public" || name === "PublicOnDetail" || name === "Private")) post.status = [name]
+      if (key === "status" && (name === "Public" || name === "PublicOnDetail" || name === "Private" || name === "About")) post.status = [name]
       else if (key === "type") {
         const type = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()
         if (type === "Post" || type === "Paper" || type === "Page") post.type = [type]
@@ -96,6 +97,10 @@ export function normalizeNotionPost(value: unknown): TPost {
 
   // Archived pages and unsupported/unknown statuses must never become public.
   if (page.in_trash || page.archived) post.status = []
+  if (isAboutPost(post)) {
+    post.slug = ABOUT_SLUG
+    post.title ||= "About"
+  }
   return post
 }
 

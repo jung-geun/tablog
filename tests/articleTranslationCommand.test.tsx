@@ -10,6 +10,7 @@ import { resolveColorTheme } from "src/styles/colors"
 
 jest.mock("next/compat/router", () => ({ useRouter: () => null }))
 jest.mock("src/hooks/usePostsQuery", () => ({ __esModule: true, default: () => [] }))
+jest.mock("src/hooks/useHasAbout", () => ({ useHasAbout: () => false }))
 jest.mock("src/hooks/useCategoriesQuery", () => ({ useCategoriesQuery: () => ({}) }))
 jest.mock("src/hooks/useTagsQuery", () => ({ useTagsQuery: () => ({}) }))
 jest.mock("src/hooks/useColorTheme", () => ({ __esModule: true, default: () => ({ themes: [], preference: "system", theme: jest.requireActual("src/styles/colors").resolveColorTheme("one-dark-pro-mix"), setTheme: jest.fn() }) }))

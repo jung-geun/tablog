@@ -19,6 +19,7 @@ import type { DocumentMode } from "src/layouts/RootLayout/EditorChrome/Workbench
 import WorkbenchIcon from "src/components/WorkbenchIcon"
 import AdSlot from "src/components/AdSlot"
 import { CONFIG } from "site.config"
+import { isAboutPost } from "src/libs/utils/notion/publication"
 import ActivityHeatmap from "src/routes/Detail/PageDetail/components/ActivityHeatmap"
 import GitHubContributions from "src/routes/Detail/PageDetail/components/GitHubContributions"
 import ContactBlock from "src/routes/Detail/PageDetail/components/ContactBlock"
@@ -65,7 +66,7 @@ const PostDetail = () => {
     const publicPageLinks = queryClient.getQueryData<ReadonlyArray<Pick<TPost, "id" | "slug">>>(queryKey.publicPageLinks()) ?? []
     return renderTranslatedMarkdownDocument({ post: data, article: translation.article, allPosts: publicPageLinks, databases })
   }, [translation.active, translation.article, documentMode, queryClient, data])
-  const isAbout = Boolean(CONFIG.aboutSlug) && data?.slug === CONFIG.aboutSlug
+  const isAbout = isAboutPost(data)
   const isPage = data?.type[0] === "Page"
   const filename = data ? `${data.slug}.md` : ""
   const statusItems = useMemo(() => ["main", documentMode === "preview" ? "Markdown Preview" : documentMode === "source" ? "Read-only" : "Split Preview", "Markdown"], [documentMode])

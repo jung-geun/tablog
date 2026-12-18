@@ -11,7 +11,8 @@ import WorkbenchIcon from "src/components/WorkbenchIcon"
 import FileIcon from "src/components/FileIcon"
 import { useWorkbench, type SidebarView } from "src/layouts/RootLayout/EditorChrome/WorkbenchContext"
 import { useRouteChrome } from "src/layouts/RootLayout/EditorChrome/RouteChromeContext"
-import { CONFIG } from "site.config"
+import { useHasAbout } from "src/hooks/useHasAbout"
+import { ABOUT_PATH } from "src/libs/utils/notion/publication"
 
 type CommandKind = "action" | "post" | "tag" | "category" | "heading"
 type Command = {
@@ -49,6 +50,7 @@ export default function CommandPalette() {
 function QuickPick({ initialQuery, closePalette, executeAfterClose }: { initialQuery: string; closePalette: () => void; executeAfterClose: (action: () => void) => void }) {
   const router = useRouter()
   const posts = usePostsQuery()
+  const hasAbout = useHasAbout()
   const categories = useCategoriesQuery()
   const tags = useTagsQuery()
   const { themes, preference, setTheme } = useColorTheme()
@@ -86,7 +88,7 @@ function QuickPick({ initialQuery, closePalette, executeAfterClose }: { initialQ
       ...themes.map((theme): Command => ({ id: `theme:${theme.id}`, kind: "action", label: `Preferences: Color Theme — ${theme.label}`, sub: preference === theme.id ? "Current theme" : undefined, icon: <WorkbenchIcon name="sun" />, action: () => setTheme(theme.id) })),
       { id: "theme:system", kind: "action", label: "Preferences: Color Theme — System", sub: preference === "system" ? "Current theme · follows your device" : "Follow your device", icon: <WorkbenchIcon name="sun" />, action: () => setTheme("system") },
     ]
-    if (CONFIG.aboutSlug) actions.push({ id: "about", kind: "action", label: "Welcome: Open About", icon: <FileIcon name="about.md" />, href: `/${CONFIG.aboutSlug}` })
+    if (hasAbout) actions.push({ id: "about", kind: "action", label: "Welcome: Open About", icon: <FileIcon name="about.md" />, href: ABOUT_PATH })
     if (workspace.documentContext) {
       for (const mode of ["preview", "source", "split"] as const) {
         actions.push({ id: `mode:${mode}`, kind: "action", label: `Markdown: Open ${mode === "split" ? "Split Preview and Source" : mode === "source" ? "Source" : "Preview"}`, icon: <WorkbenchIcon name={mode === "split" ? "split" : mode === "source" ? "code" : "preview"} />, action: () => workspace.setDocumentMode(mode) })
@@ -112,7 +114,7 @@ function QuickPick({ initialQuery, closePalette, executeAfterClose }: { initialQ
       ...Object.keys(categories).filter((category) => category !== DEFAULT_CATEGORY).map((category): Command => ({ id: `category:${category}`, kind: "category", label: category, sub: `${categories[category]} posts`, icon: <FileIcon name={category} folder />, href: `/search?q=${encodeURIComponent(`category:${JSON.stringify(category)}`)}` })),
       ...headings,
     ]
-  }, [posts, categories, tags, themes, preference, setTheme, workspace, chrome])
+  }, [posts, categories, tags, themes, preference, setTheme, workspace, chrome, hasAbout])
 
   const mode = query.startsWith(">") ? "commands" : query.startsWith("@") ? "headings" : "files"
   const filtered = useMemo(() => {
