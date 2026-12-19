@@ -1,6 +1,8 @@
 import { CONFIG } from "site.config"
 import Head from "next/head"
 import { absoluteUrl, serializeJsonLd, validDate } from "src/libs/seo"
+import { buildSearchProfileJsonLd } from "src/apis/seo/searchProfile"
+import type { SearchProfile } from "src/apis/seo/searchProfile"
 
 export type MetaConfigProps = {
   title: string
@@ -14,6 +16,8 @@ export type MetaConfigProps = {
   alternateMarkdownUrl?: string
   noindex?: boolean
   breadcrumbs?: { name: string; url: string }[]
+  /** Generated profile; its FAQ/HowTo must be rendered visibly by the same page. */
+  searchProfile?: SearchProfile | null
 }
 
 const MetaConfig: React.FC<MetaConfigProps> = (props) => {
@@ -47,6 +51,7 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
     { name: CONFIG.blog.title, url: home },
     ...(canonical !== home ? [{ name: props.title, url: canonical }] : []),
   ]
+  const profileLd = buildSearchProfileJsonLd(article ? props.searchProfile : null, canonical, props.title)
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -67,8 +72,10 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
             ? { "@id": person["@id"] } : { "@type": "Person", name }),
           ...(published ? { datePublished: published } : {}),
           ...(modified ? { dateModified: modified } : {}),
+          ...profileLd.article,
         } : {}),
       },
+      ...profileLd.nodes,
       {
         "@type": "BreadcrumbList",
         itemListElement: breadcrumbs.map((item, index) => ({

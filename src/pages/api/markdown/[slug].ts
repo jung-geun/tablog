@@ -6,6 +6,9 @@ import { markdownUrl, postUrl, publicDetails } from "src/libs/seo"
 import { CONFIG } from "site.config"
 import { errorLog } from "src/libs/utils/logger"
 import { isAboutPost } from "src/libs/utils/notion/publication"
+import { readCachedSearchProfile } from "src/apis/seo/extractSearchProfile"
+import { appendSearchProfileMarkdown } from "src/apis/seo/searchProfile"
+import type { SearchProfile } from "src/apis/seo/searchProfile"
 
 function sendResponse(
   req: NextApiRequest,
@@ -124,7 +127,11 @@ export default async function handler(
         Link: `<${postUrl(post.slug)}>; rel="canonical"`,
       }, JSON.stringify(document))
     }
-    const markdown = renderPostMarkdown(post, recordMap, dbs, options)
+    // The canonical export stays an unchanged prefix; a cached generated profile
+    // (never generated here) is appended as a clearly marked section.
+    let profile: SearchProfile | null = null
+    try { profile = await readCachedSearchProfile(post) } catch { profile = null }
+    const markdown = appendSearchProfileMarkdown(renderPostMarkdown(post, recordMap, dbs, options), profile)
 
     const safeSlug =
       post.slug.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") ||

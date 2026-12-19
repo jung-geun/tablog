@@ -3,6 +3,7 @@ import { CONFIG } from "site.config"
 import { getPosts } from "src/apis/notion-client/getPosts"
 import { absoluteUrl, markdownUrl, publicDetails, summaryText } from "src/libs/seo"
 import { errorLog } from "src/libs/utils/logger"
+import { readCachedSearchProfile } from "src/apis/seo/extractSearchProfile"
 
 const inlineText = (value: string): string => value.replace(/[\r\n]+/g, " ").trim()
 const linkLabel = (value: string): string => inlineText(value).replace(/[\\\[\]]/g, "\\$&")
@@ -17,8 +18,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const posts = publicDetails(await getPosts())
-    const links = posts.map((post) => {
-      const description = inlineText(summaryText(post.summary))
+    // Cached generated answers only; serving llms.txt never triggers LLM generation.
+    const answers = await Promise.all(posts.map(async post => {
+      try { return (await readCachedSearchProfile(post))?.answer ?? "" } catch { return "" }
+    }))
+    const links = posts.map((post, index) => {
+      const summary = inlineText(summaryText(post.summary))
+      const answer = inlineText(answers[index])
+      const description = [summary, answer && answer !== summary ? answer : ""].filter(Boolean).join(" — ")
       return `- [${linkLabel(post.title)}](${markdownUrl(post.slug)})${description ? `: ${description}` : ""}`
     }).join("\n")
     const text = `# ${inlineText(CONFIG.blog.title)}

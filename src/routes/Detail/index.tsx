@@ -3,16 +3,18 @@ import PostDetail from "./PostDetail"
 import styled from "@emotion/styled"
 import usePostQuery from "src/hooks/usePostQuery"
 
-type Props = {}
+import type { SearchProfile } from "src/apis/seo/searchProfile"
 
-const Detail: React.FC<Props> = () => {
+type Props = { searchProfile?: SearchProfile | null }
+
+const Detail: React.FC<Props> = ({ searchProfile = null }) => {
   const data = usePostQuery()
   useMermaidEffect()
 
   if (!data) return null
   return (
     <StyledWrapper data-type={data.type}>
-      <PostDetail />
+      <PostDetail searchProfile={searchProfile} />
     </StyledWrapper>
   )
 }
