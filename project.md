@@ -64,7 +64,7 @@ Notion 이미지·썸네일의 프록시에는 댓글 UI가 비활성이어도 `
 | 온톨로지 | `src/apis/ontology/`, `src/apis/llm/anthropicClient.ts`, `src/types/ontology.ts` |
 | About 활동 차트 | `src/routes/Detail/PageDetail/components/ActivityCalendar.tsx`, `ActivityHeatmap.tsx`, `GitHubContributions.tsx`, `src/components/charts/` |
 | 테마·스타일 | `src/hooks/useColorTheme.ts`, `src/components/ThemePicker/`, `src/styles/`, `RootLayout/ThemeProvider/` |
-| SEO·공개 내보내기 | `src/libs/seo.ts`, `src/components/MetaConfig/`, `src/pages/sitemap.xml.tsx`, `rss.xml.tsx`, `src/pages/api/robots.ts`, `llms.ts` |
+| SEO·공개 내보내기 | `src/libs/seo.ts`, `src/apis/seo/` (자동 검색 프로필), `src/components/MetaConfig/`, `src/pages/sitemap.xml.tsx`, `rss.xml.tsx`, `src/pages/api/robots.ts`, `llms.ts` |
 | 설치·컨테이너·CI | `.env.example`, `site.config.js`, `next.config.js`, `scripts/`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/` |
 
 `EditorChrome/` 표의 경로는 모두 `src/layouts/RootLayout/EditorChrome/` 아래입니다. 문서 컨텍스트는 현재 route가 등록·해제하며, Quick Pick이 이미 떠난 문서의 명령을 호출하지 않도록 합니다. 탭은 실제 URL에 연결된 탐색 상태이지 파일 편집기가 아닙니다. 미리보기 탭·고정·이동·닫기·다시 열기를 제공하고, 탭 세션의 로컬 저장은 사용자 동의에 따릅니다.
