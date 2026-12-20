@@ -1,4 +1,4 @@
-import { callWithTool } from "src/apis/llm/anthropicClient"
+import { callWithTool } from "src/apis/llm/client"
 import { cacheStore, keys } from "src/libs/cache"
 import { TPost } from "src/types"
 import { SemanticEdge, SemanticRelationKind } from "src/types/ontology"

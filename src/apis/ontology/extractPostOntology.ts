@@ -1,5 +1,5 @@
 import { getPostGraphExtraction } from "src/apis/notion-client/buildNotionGraph"
-import { callWithTool } from "src/apis/llm/anthropicClient"
+import { callWithTool } from "src/apis/llm/client"
 import { cacheStore, keys } from "src/libs/cache"
 import { TPost } from "src/types"
 import { PostOntology, EntityKind } from "src/types/ontology"

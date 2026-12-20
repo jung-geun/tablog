@@ -5,6 +5,7 @@ import { computePostsGraphHash, eligibleGraphPosts } from "./graphHash"
 import { refreshGraphSnapshotInQdrant, pruneGraphSnapshotInQdrant } from "./graphSnapshot"
 import { getGraphSnapshot } from "src/apis/vector/qdrantGraphStore"
 import { isEmbeddingConfigured } from "src/apis/llm/embeddingGemma"
+import { isLlmConfigured } from "src/apis/llm/client"
 
 export type IncrementalGraphRefreshInput = {
   posts: TPosts
@@ -36,7 +37,7 @@ export function refreshIncrementalGraph(input: IncrementalGraphRefreshInput): Pr
     }
     // The durable content outbox remains pending until AI work has finished;
     // serverless runtimes must not rely on work detached after the response.
-    if (process.env.ANTHROPIC_API_KEY && isEmbeddingConfigured()) {
+    if (isLlmConfigured() && isEmbeddingConfigured()) {
       await getOrBuildOntology({ posts, changedIds: captured.changedIds, removedIds: captured.removedIds })
     }
     if (graphError) throw graphError
