@@ -35,11 +35,14 @@ import useTranslationMotion from "./useTranslationMotion"
 import Workspace from "./PostWorkspace"
 import { renderTranslatedMarkdownDocument } from "./translatedMarkdown"
 import type { TNotionDatabase, TPost } from "src/types"
+import { isSearchProfileEligible } from "src/apis/seo/searchProfile"
+import type { SearchProfile } from "src/apis/seo/searchProfile"
+import { SearchProfileFaq, SearchProfileSummary } from "./SearchProfileSections"
 
 const MarkdownSource = dynamic(() => import("./MarkdownSource"), { loading: () => <p role="status" className="source-loading">Loading source viewer…</p> })
 const modes: { id: DocumentMode; label: string; icon: "preview" | "code" | "split" }[] = [{ id: "preview", label: "Preview", icon: "preview" }, { id: "source", label: "Source", icon: "code" }, { id: "split", label: "Split", icon: "split" }]
 
-const PostDetail = () => {
+const PostDetail = ({ searchProfile = null }: { searchProfile?: SearchProfile | null }) => {
   const data = usePostQuery()
   const queryClient = useQueryClient()
   const allPosts = usePostsQuery()
@@ -123,6 +126,8 @@ const PostDetail = () => {
   const meaningfulModified = modified && published && modified > published && calendarDate(modified) !== calendarDate(published) ? modified : undefined
   const authors = data.author?.map(author => author.name.trim()).filter(Boolean)
   const summary = translation.article.summary
+  // Generated sections are in the original language; hide them while a translation is shown.
+  const profile = searchProfile && isSearchProfileEligible(data) && !translation.active ? searchProfile : null
   const openPanel = (tab: "references" | "comments") => { setPanelTab(tab); setPanelOpen(true); setReadingMode(false); requestAnimationFrame(() => document.getElementById("document-bottom-panel")?.scrollIntoView({ block: "start" })) }
 
   return <Workspace ref={workspace} className={`post-detail${readingMode ? " reading-mode" : ""}`}>
@@ -147,7 +152,9 @@ const PostDetail = () => {
               {summary && !isAbout && <p className="post-summary">{summary}</p>}
               {data.thumbnail && !isAbout && <div className="hero-thumb"><Image src={data.thumbnail} alt={data.title} fill sizes="(max-width: 960px) 100vw, 760px" className="object-cover" /></div>}
               {isAbout && <div className="about-sections"><p className="profile-bio">{CONFIG.profile.role}{CONFIG.profile.bio ? ` · ${CONFIG.profile.bio}` : ""}</p><details open><summary>Writing & activity</summary><StatsGrid stats={getStats(allPosts)} /><ActivityHeatmap /><GitHubContributions username={CONFIG.profile.github} /></details><details><summary>Tools & technologies</summary><StackGrid /></details><details open><summary>Contact</summary><ContactBlock /></details></div>}
+              {profile && <SearchProfileSummary profile={profile} />}
               <div className="notion-content"><NotionRenderer recordMap={translation.article.recordMap} manualAds={!isPage && !isAbout} /></div>
+              {profile && <SearchProfileFaq profile={profile} />}
               {!isPage && !isAbout && <AdSlot slot={CONFIG.googleAdsense.config.slots.postBottom} className="my-8" />}
               <SeriesNav post={data} allPosts={allPosts} />
               <nav className="document-context-links" aria-label="Article context"><button type="button" onClick={() => openPanel("references")}><WorkbenchIcon name="link" />References & similar articles</button><button type="button" onClick={() => openPanel("comments")}><WorkbenchIcon name="comment" />Comments</button></nav>

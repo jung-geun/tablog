@@ -5,17 +5,23 @@ import CustomError from "src/routes/Error"
 import MetaConfig from "src/components/MetaConfig"
 import { markdownUrl, modifiedDate, postUrl, publishedDate, summaryText } from "src/libs/seo"
 import { customMapImageUrl } from "src/libs/utils/notion/customMapImageUrl"
-import { getArticleDescription } from "src/libs/utils/notion/articleSummary"
 import usePostQuery from "src/hooks/usePostQuery"
 import useTrackVisit from "src/hooks/useTrackVisit"
 import useArticleAnalytics from "src/hooks/useArticleAnalytics"
 import { isAboutPost } from "src/libs/utils/notion/publication"
+import { getArticleExcerpt } from "src/libs/utils/notion/articleSummary"
+import { isSearchProfileEligible } from "src/apis/seo/searchProfile"
+import type { SearchProfile } from "src/apis/seo/searchProfile"
 
-const DetailPage: NextPageWithLayout = () => {
+export type DetailPageProps = { searchProfile?: SearchProfile | null }
+
+const DetailPage: NextPageWithLayout<DetailPageProps> = ({ searchProfile: rawProfile }) => {
   const post = usePostQuery()
   useTrackVisit(post)
   useArticleAnalytics(post)
   if (!post) return <CustomError statusCode={null} />
+  const searchProfile = rawProfile && isSearchProfileEligible(post) ? rawProfile : null
+  const authorSummary = summaryText(post.summary).trim()
 
   let image: string | undefined
   if (post.thumbnail) {
@@ -38,16 +44,18 @@ const DetailPage: NextPageWithLayout = () => {
     modifiedDate: modifiedDate(post),
     authors: post.author?.map((author) => author.name.trim()).filter(Boolean),
     image,
-    description: getArticleDescription(summaryText(post.summary), post.recordMap, post.id),
+    // Notion Summary wins; the generated description only replaces the body excerpt.
+    description: authorSummary || searchProfile?.metaDescription || getArticleExcerpt(post.recordMap, post.id),
     type: isAboutPost(post) ? "Page" : post.type[0],
     url: postUrl(post.slug),
     alternateMarkdownUrl: markdownUrl(post.slug),
+    searchProfile,
   }
 
   return (
     <>
       <MetaConfig {...meta} />
-      <Detail />
+      <Detail searchProfile={searchProfile} />
     </>
   )
 }

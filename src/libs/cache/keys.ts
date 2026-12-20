@@ -16,6 +16,8 @@ const BG_VERSION = "v5"
 // Bump ONT_VERSION when PostOntology/Entity/SemanticEdge schema changes.
 const ONT_VERSION = "v2"
 const OG_VERSION = "v2"
+// Bump SP_VERSION when the SearchProfile shape, limits or generation prompt change.
+const SP_VERSION = "v1"
 // v3 joins rich text and enforces public status, path and publication date.
 const POSTS_VERSION = "v4"
 
@@ -36,4 +38,6 @@ export const keys = {
   postOntology: (postId: string, lastEdited: string) => `postOntology:${ONT_VERSION}:${postId}:${lastEdited}`,
   ontology: (postsHash: string) => `ontology:${ONT_VERSION}:${postsHash}`,
   ontologyState: `ontologyState:${ONT_VERSION}`,
+  postSearchProfile: (postId: string, contentVersion: string) =>
+    `postSearchProfile:${SP_VERSION}:${postId}:${contentVersion}`,
 }

@@ -21,6 +21,9 @@ export async function callWithTool<T>(params: {
   toolDescription: string
   inputSchema: Record<string, unknown>
   maxTokens?: number
+  /** Per-request timeout in ms (SDK default otherwise); no retries when set. */
+  timeoutMs?: number
+  signal?: AbortSignal
 }): Promise<T> {
   const client = getAnthropicClient()
   const model = params.model ?? "claude-haiku-4-5-20251001"
@@ -38,6 +41,9 @@ export async function callWithTool<T>(params: {
     ],
     tool_choice: { type: "tool", name: params.toolName },
     messages: [{ role: "user", content: params.userMessage }],
+  }, {
+    ...(params.timeoutMs ? { timeout: params.timeoutMs, maxRetries: 0 } : {}),
+    ...(params.signal ? { signal: params.signal } : {}),
   })
 
   const toolBlock = response.content.find((b) => b.type === "tool_use")

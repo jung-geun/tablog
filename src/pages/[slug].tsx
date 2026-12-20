@@ -6,6 +6,7 @@ import { postUrl, publicDetails } from "src/libs/seo"
 import { ABOUT_SLUG, isAboutPost } from "src/libs/utils/notion/publication"
 import { loadPostDetail } from "src/libs/react-query/loadPostDetail"
 import DetailPage from "src/routes/Detail/DetailPage"
+import { extractSearchProfile } from "src/apis/seo/extractSearchProfile"
 
 export const getStaticPaths = async () => {
   const posts = publicDetails(await getPosts())
@@ -32,7 +33,12 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     return { notFound: true, revalidate: 60 }
   }
 
-  return { props: await loadPostDetail(posts, post), revalidate: CONFIG.revalidateTime }
+  // The search profile is optional: any failure yields null and the page renders as before.
+  const [detail, searchProfile] = await Promise.all([
+    loadPostDetail(posts, post),
+    extractSearchProfile(post).catch(() => null),
+  ])
+  return { props: { ...detail, searchProfile }, revalidate: CONFIG.revalidateTime }
 }
 
 export default DetailPage

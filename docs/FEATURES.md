@@ -248,6 +248,7 @@ DB 블록은 `src/routes/Detail/components/NotionRenderer/index.tsx`의 **`compo
 
 ## SEO / AEO / GEO
 - **메타데이터** — 모든 라우트에 canonical, Open Graph·Twitter 절대 이미지, JSON-LD(`WebSite` · `Person` · `BlogPosting`/`WebPage` · `BreadcrumbList`). 상세 글은 작성자·발행일·의미 있는 수정일·요약을 HTML에도 표시
+- **자동 검색 프로필** — 기본 꺼짐. `SEO_AUTO_PROFILE=on`이고 `ANTHROPIC_API_KEY`가 있으면 Post·Paper 상세의 ISR 렌더 시 본문에서 직접 답(2–3문장)·핵심 요점·FAQ·(절차형일 때만) 단계·키워드·개체를 Claude Haiku로 생성해 글 ID+콘텐츠 버전 키로 캐시(90일). Notion 원문은 수정하지 않음. 본문 위 "핵심 요약", 본문 뒤 "자주 묻는 질문"을 `자동 생성` 표시와 함께 보여주고, 같은 데이터로 `BlogPosting`의 `abstract`·`keywords`·`about`/`mentions`와 `FAQPage`·`HowTo` JSON-LD를 냄. Notion Summary가 없을 때만 생성된 메타 설명 사용. `llms.txt`와 `/{slug}.md`는 캐시만 읽어 답·FAQ를 덧붙임(`.md`는 원본 내보내기 뒤에 표시된 부록). 미활성·키 없음·짧은 글·LLM 오류/20초 초과 시 기존과 동일하게 렌더
 - **본문 SSR** — 본문·코드·KaTeX 수식을 서버에서 렌더하고, 제목 계층을 h2부터 건너뜀 없이 정규화(TOC·Markdown 공통). Summary가 없으면 본문 첫 문단 발췌를 설명으로 사용
 - **`/sitemap.xml`** — 공개 글·분류·시리즈, `lastmod`는 의미 있는 본문 수정 시각
 - **`/rss.xml`** — RSS 2.0 SSR 피드 (`<channel>` + 글마다 `<item>`, FileTree·`_document` `<link rel="alternate">` 정렬)

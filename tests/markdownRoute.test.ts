@@ -22,6 +22,10 @@ jest.mock("src/libs/utils/logger", () => ({
   debugLog: jest.fn(),
 }))
 
+jest.mock("src/apis/seo/extractSearchProfile", () => ({
+  readCachedSearchProfile: jest.fn(),
+}))
+
 jest.mock("site.config", () => ({
   CONFIG: { link: "https://blog.pieroot.xyz", revalidateTime: 21600 },
 }))
@@ -30,6 +34,8 @@ import handler from "src/pages/api/markdown/[slug]"
 import { getPosts, getRecordMap, getRecordMapDatabases } from "src/apis"
 import { getSlugRedirect, readContentRecordMap } from "src/libs/content/registry"
 import { errorLog } from "src/libs/utils/logger"
+import { readCachedSearchProfile } from "src/apis/seo/extractSearchProfile"
+import { SEARCH_PROFILE_MARKDOWN_MARKER } from "src/apis/seo/searchProfile"
 
 const mockGetPosts = getPosts as jest.MockedFunction<typeof getPosts>
 const mockGetSlugRedirect = getSlugRedirect as jest.MockedFunction<typeof getSlugRedirect>
@@ -118,6 +124,31 @@ describe("/api/markdown/[slug] with the real exporter", () => {
     mockReadContentRecordMap.mockResolvedValue(null)
     mockGetRecordMap.mockResolvedValue(makeRecordMap())
     mockGetRecordMapDatabases.mockResolvedValue(new Map())
+    jest.mocked(readCachedSearchProfile).mockResolvedValue(null)
+  })
+
+  it("appends a cached search profile after the unchanged export, but not to the source map", async () => {
+    jest.mocked(readCachedSearchProfile).mockResolvedValue({
+      answer: "직접 답", metaDescription: "설명", keyPoints: ["요점"],
+      faq: [{ question: "질문?", answer: "답." }], keywords: [], about: [],
+    })
+    const res = await invoke({ slug: samplePost.slug })
+    expect(res.statusCode).toBe(200)
+    expect(res.body.startsWith(expectedMarkdown)).toBe(true)
+    expect(res.body).toContain(SEARCH_PROFILE_MARKDOWN_MARKER)
+    expect(res.body).toContain("직접 답")
+    expect(res.body).toContain("### 질문?")
+    expect(res.headers["content-length"]).toBe(String(Buffer.byteLength(res.body, "utf8")))
+
+    const mapped = await invoke({ slug: samplePost.slug, sourceMap: "1" })
+    expect(JSON.parse(mapped.body)).toEqual(expectedDocument)
+  })
+
+  it("serves the plain export when the cached profile cannot be read", async () => {
+    jest.mocked(readCachedSearchProfile).mockRejectedValue(new Error("redis down"))
+    const res = await invoke({ slug: samplePost.slug })
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toBe(expectedMarkdown)
   })
 
   it("preserves the plain Markdown bytes and download headers", async () => {

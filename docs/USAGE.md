@@ -272,7 +272,8 @@ NEXT_PUBLIC_GOOGLE_ADSENSE_DISABLE=false
 | 변수명 | 기본값 | 설명 |
 |---|---|---|
 | `REDIS_URL` | — | Redis 연결 URL. 설정 시 L2 캐시 활성 (cold start 성능 향상). 예: `redis://localhost:6379`, `rediss://user:pass@host:6380` |
-| `ANTHROPIC_API_KEY` | — | `/ontology`와 Graph Logical overlay의 엔티티·논리 관계 추출용. 임베딩·Meaning 검색·유사 글에는 필요 없음 |
+| `ANTHROPIC_API_KEY` | — | `/ontology`와 Graph Logical overlay의 엔티티·논리 관계 추출, 글별 자동 검색 프로필(핵심 요약·FAQ·메타 설명) 생성용. 임베딩·Meaning 검색·유사 글에는 필요 없음 |
+| `SEO_AUTO_PROFILE` | 꺼짐 | `on`(또는 `true`·`1`)으로 명시해야 자동 검색 프로필을 생성·표시함. 미설정이면 `ANTHROPIC_API_KEY`가 있어도 LLM을 호출하지 않음 |
 | `EMBEDDING_SERVICE_URL` | — | 고정된 `google/embeddinggemma-2`를 실행하는 private HTTP 서비스. 네이티브 개발은 `http://localhost:8000`; Compose는 `http://embedding:8000`을 직접 설정. OpenAI/Hugging Face 키 불필요 |
 | `QDRANT_URL` | `http://localhost:6333` | 로컬 개발 또는 외부 Qdrant REST endpoint. Docker Compose 기본 스택은 `docker-compose.yml`에서 컨테이너용 `http://qdrant:6333`을 직접 설정 |
 | `QDRANT_API_KEY` | — | 인증이 걸린 외부 Qdrant용 API key. 로컬/self-hosted Qdrant는 빈 값 |
