@@ -1,5 +1,5 @@
 import { getPostGraphExtraction } from "src/apis/notion-client/buildNotionGraph"
-import { callWithTool } from "src/apis/llm/anthropicClient"
+import { callWithTool, isLlmConfigured } from "src/apis/llm/client"
 import { postContentVersion } from "src/apis/notion-client/graphHash"
 import { cacheStore, keys } from "src/libs/cache"
 import { debugLog, warnLog } from "src/libs/utils/logger"
@@ -21,7 +21,7 @@ const failures = new Map<string, number>()
 
 /**
  * Opt-in: the feature (and its LLM calls) stays off unless `SEO_AUTO_PROFILE`
- * is explicitly set to on/true/1/yes/enabled, even when ANTHROPIC_API_KEY exists.
+ * is explicitly set to on/true/1/yes/enabled, even when an LLM key exists.
  */
 export function isSearchProfileEnabled(): boolean {
   const flag = (process.env.SEO_AUTO_PROFILE ?? "").trim().toLowerCase()
@@ -160,7 +160,7 @@ export async function extractSearchProfile(
     warnLog(`[extractSearchProfile] cache read failed for "${post.slug}":`, err)
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) return null
+  if (!isLlmConfigured()) return null
   const failedAt = failures.get(cacheKey)
   if (!bypassCache && failedAt && Date.now() - failedAt < FAILURE_BACKOFF_MS) return null
 

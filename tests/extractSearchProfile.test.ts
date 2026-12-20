@@ -1,11 +1,11 @@
 /** @jest-environment node */
 import type { TPost } from "src/types"
 
-jest.mock("src/apis/llm/anthropicClient", () => ({ callWithTool: jest.fn() }))
+jest.mock("src/apis/llm/client", () => ({ ...jest.requireActual("src/apis/llm/client"), callWithTool: jest.fn() }))
 jest.mock("src/apis/notion-client/buildNotionGraph", () => ({ getPostGraphExtraction: jest.fn() }))
 jest.mock("src/libs/utils/logger", () => ({ debugLog: jest.fn(), warnLog: jest.fn(), errorLog: jest.fn() }))
 
-import { callWithTool } from "src/apis/llm/anthropicClient"
+import { callWithTool } from "src/apis/llm/client"
 import { getPostGraphExtraction } from "src/apis/notion-client/buildNotionGraph"
 import {
   __resetSearchProfileState,
