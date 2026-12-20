@@ -41,7 +41,7 @@ beforeEach(() => {
   jest.resetAllMocks()
   __resetSearchProfileState()
   process.env = { ...ENV, ANTHROPIC_API_KEY: "unit-test-fake" }
-  delete process.env.SEO_AUTO_PROFILE
+  process.env.SEO_AUTO_PROFILE = "on"
   mockExtraction.mockResolvedValue(extraction(longText))
   mockCall.mockResolvedValue(llmOutput)
 })
@@ -88,12 +88,18 @@ describe("extractSearchProfile", () => {
     expect(mockCall).not.toHaveBeenCalled()
   })
 
-  it.each(["off", "false", "0", "OFF"])("returns null when SEO_AUTO_PROFILE=%s, even with a cached profile", async flag => {
+  it.each(["off", "false", "0", "OFF", ""])("returns null when SEO_AUTO_PROFILE=%j, even with a cached profile", async flag => {
     const post = makePost()
     await extractSearchProfile(post)
     process.env.SEO_AUTO_PROFILE = flag
     expect(await extractSearchProfile(post)).toBeNull()
     expect(await readCachedSearchProfile(post)).toBeNull()
+  })
+
+  it("is off by default (unset) and never calls the LLM even with an API key", async () => {
+    delete process.env.SEO_AUTO_PROFILE
+    expect(await extractSearchProfile(makePost())).toBeNull()
+    expect(mockCall).not.toHaveBeenCalled()
   })
 
   it("returns null for Page type and the About page without calling anything", async () => {

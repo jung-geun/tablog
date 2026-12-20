@@ -19,10 +19,13 @@ const FAILURE_BACKOFF_MS = 30 * 60 * 1000
 const inFlight = new Map<string, Promise<SearchProfile | null>>()
 const failures = new Map<string, number>()
 
-/** `SEO_AUTO_PROFILE=off` (or false/0/no/disabled) turns the whole feature off. */
+/**
+ * Opt-in: the feature (and its LLM calls) stays off unless `SEO_AUTO_PROFILE`
+ * is explicitly set to on/true/1/yes/enabled, even when ANTHROPIC_API_KEY exists.
+ */
 export function isSearchProfileEnabled(): boolean {
   const flag = (process.env.SEO_AUTO_PROFILE ?? "").trim().toLowerCase()
-  return !["off", "false", "0", "no", "disabled"].includes(flag)
+  return ["on", "true", "1", "yes", "enabled"].includes(flag)
 }
 
 const profileKey = (post: TPost) => keys.postSearchProfile(post.id, postContentVersion(post))
@@ -138,7 +141,7 @@ export async function readCachedSearchProfile(post: TPost): Promise<SearchProfil
 
 /**
  * Generate (or reuse) the search profile for one post. Never throws: missing
- * API key, `SEO_AUTO_PROFILE=off`, short text, LLM errors or timeouts all
+ * API key, `SEO_AUTO_PROFILE` not enabled, short text, LLM errors or timeouts all
  * return null so the page renders exactly as without the feature.
  */
 export async function extractSearchProfile(
