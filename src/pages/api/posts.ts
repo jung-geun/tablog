@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next"
 import { getPosts } from "src/apis/notion-client/getPosts"
 import { filterPosts } from "src/libs/utils/notion/filterPosts"
-import { FEED_POSTS_FILTER } from "src/libs/react-query/prefetchFeedPosts"
+import { FEED_POSTS_FILTER, toFeedPost } from "src/libs/react-query/prefetchFeedPosts"
 import { ABOUT_AVAILABLE_HEADER, isAboutPost } from "src/libs/utils/notion/publication"
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -15,7 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const posts = filterPosts(allPosts, FEED_POSTS_FILTER)
     res.setHeader(ABOUT_AVAILABLE_HEADER, allPosts.some(isAboutPost) ? "1" : "0")
     if (req.method === "HEAD") return res.status(200).end()
-    return res.status(200).json(posts)
+    return res.status(200).json(posts.map(toFeedPost))
   } catch {
     return res.status(503).json({ error: "Publication metadata temporarily unavailable" })
   }

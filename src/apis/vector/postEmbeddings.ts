@@ -1,38 +1,11 @@
-import type { ExtendedRecordMap } from "notion-types"
 import type { ContentSnapshot } from "src/libs/content/types"
 import { eligibleGraphPosts } from "src/apis/notion-client/graphHash"
 import { embedBatch, isEmbeddingConfigured } from "src/apis/llm/embeddingGemma"
-import { getBlockById } from "src/libs/utils/notion/unwrapBlock"
-import { getNotionRichTextPlainText } from "src/libs/utils/notion/richText"
+import { articlePlainText } from "src/libs/utils/notion/articlePlainText"
 import { postEmbeddingVersion } from "./postEmbeddingVersion"
 import { deleteEmbeddings, embeddingPayload, ensureCollection, normalizeUUID, readPostEmbeddings, updateEmbeddingMetadata, upsertEmbeddings } from "./qdrantClient"
 
-export function articleEmbeddingText(recordMap: ExtendedRecordMap, rootId: string): string {
-  const root = getBlockById(recordMap, rootId)
-  if (!root) throw new Error("Published article body is unavailable for embedding")
-  const visited = new Set<string>([root.id])
-  const paragraphs: string[] = []
-  const walk = (ids: string[] | undefined) => {
-    for (const id of ids ?? []) {
-      if (visited.has(id)) continue
-      visited.add(id)
-      const block = getBlockById(recordMap, id)
-      if (!block) continue
-      // Child pages/linked collections are separate documents, not this body.
-      if (block.type === "page" || block.type === "collection_view" || block.type === "collection_view_page") continue
-      for (const value of Object.values(block.properties ?? {})) {
-        const text = getNotionRichTextPlainText(value).replace(/[‣⁍]/g, "").trim()
-        if (text) paragraphs.push(text)
-      }
-      if (block.type === "transclusion_reference") {
-        const pointer = block.format?.transclusion_reference_pointer.id
-        if (pointer) walk([pointer])
-      } else walk(block.content)
-    }
-  }
-  walk(root.content)
-  return paragraphs.join("\n\n")
-}
+export { articlePlainText as articleEmbeddingText }
 
 export type EmbeddingReconcileResult = { updated: number; pending: string[]; failed: string[] }
 export async function reconcilePostEmbeddings(snapshot: ContentSnapshot, deadline: number): Promise<EmbeddingReconcileResult> {
@@ -69,7 +42,7 @@ export async function reconcilePostEmbeddings(snapshot: ContentSnapshot, deadlin
       const texts = batch.map(post => {
         const body = snapshot.recordMaps[post.id]
         if (!body) throw new Error("Published article body missing")
-        return articleEmbeddingText(body, post.id)
+        return articlePlainText(body, post.id)
       })
       const vectors = await embedBatch(texts, batch.map(post => post.title))
       // Qdrant's confirmed durable upsert is the checkpoint, not an expiring cache.

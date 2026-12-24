@@ -76,6 +76,21 @@ export function checkRefreshImageRateLimit(ipH: string): { ok: boolean } {
   return { ok: true }
 }
 
+const bodySearchStore = new LRUCache<string, { count: number; start: number }>({ max: 20_000, ttl: 60_000 })
+const BODY_SEARCH_PER_MIN = 60
+
+export function checkBodySearchRateLimit(ipH: string): { ok: boolean } {
+  const now = Date.now()
+  const entry = bodySearchStore.get(ipH)
+  if (!entry || now - entry.start >= 60_000) {
+    bodySearchStore.set(ipH, { count: 1, start: now })
+    return { ok: true }
+  }
+  if (entry.count >= BODY_SEARCH_PER_MIN) return { ok: false }
+  bodySearchStore.set(ipH, { count: entry.count + 1, start: entry.start })
+  return { ok: true }
+}
+
 function normalizeOrigin(input: string | undefined): string | null {
   if (!input || typeof input !== "string") return null
 

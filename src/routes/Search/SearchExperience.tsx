@@ -6,6 +6,7 @@ import styled from "@emotion/styled"
 import FileIcon from "src/components/FileIcon"
 import WorkbenchIcon from "src/components/WorkbenchIcon"
 import usePostsQuery from "src/hooks/usePostsQuery"
+import useBodySearch from "src/hooks/useBodySearch"
 import { highlightRanges, matchPost, parseSearchQuery, type SearchField, type SearchTerm } from "./query"
 
 function Highlight({ text, terms, field }: { text: string; terms: SearchTerm[]; field: Exclude<SearchField, "all"> }) {
@@ -32,7 +33,12 @@ export default function SearchExperience({ query, onQueryChange, sidebar = false
   const [active, setActive] = useState(-1)
   const id = useId()
   const terms = useMemo(() => parseSearchQuery(query), [query])
-  const hits = useMemo(() => posts.filter(post => matchPost(post, terms, field)), [posts, terms, field])
+  const bodyHits = useBodySearch(query, field === "all" && terms.some(term => term.field === "all"))
+  // Title, summary and tag matches first; posts found only in the body follow.
+  const hits = useMemo(() => {
+    const direct = posts.filter(post => matchPost(post, terms, field))
+    return [...direct, ...posts.filter(post => bodyHits.has(post.id) && !direct.includes(post))]
+  }, [posts, terms, field, bodyHits])
 
   const focusResult = (index: number) => {
     setActive(index)
@@ -64,13 +70,13 @@ export default function SearchExperience({ query, onQueryChange, sidebar = false
   return <StyledSearch data-sidebar={sidebar}>
     <div className="search-field">
       <WorkbenchIcon name="search" />
-      <input ref={input} type="search" value={query} aria-label="Search publication metadata" aria-controls={`${id}-results`}
-        aria-describedby={`${id}-help`} placeholder="Search titles, summaries, tags…"
+      <input ref={input} type="search" value={query} aria-label="Search publications" aria-controls={`${id}-results`}
+        aria-describedby={`${id}-help`} placeholder="Search titles, content, tags…"
         onChange={event => { setActive(-1); onQueryChange(event.target.value) }}
         onKeyDown={event => keyDown(event, -1)} />
       {query && <button type="button" aria-label="Clear search" onClick={() => { onQueryChange(""); focusResult(-1) }}><WorkbenchIcon name="close" /></button>}
     </div>
-    <p className="help" id={`${id}-help`}>Titles, summaries, tags and categories. Use <code>tag:rust</code> or <code>category:systems</code>; quote values with spaces.</p>
+    <p className="help" id={`${id}-help`}>Titles, summaries, article text, tags and categories. Use <code>tag:rust</code> or <code>category:systems</code>; quote values with spaces.</p>
     {!sidebar && onFieldChange && <div className="facets" aria-label="Search fields">
       {(["all", "title", "summary", "tags", "category"] as SearchField[]).map(value => <button type="button" key={value} aria-pressed={field === value}
         onClick={() => { onFieldChange(value); setActive(-1) }}>{value === "all" ? "All fields" : value}</button>)}
@@ -85,7 +91,9 @@ export default function SearchExperience({ query, onQueryChange, sidebar = false
           </span>
           <div className="result-content">
             <span className="result-title"><Highlight text={post.title} terms={terms} field="title" /></span>
-            {post.summary && <p className="summary"><Highlight text={post.summary} terms={terms} field="summary" /></p>}
+            {bodyHits.has(post.id)
+              ? <p className="summary"><Highlight text={bodyHits.get(post.id) ?? ""} terms={terms.filter(term => term.field === "all")} field="summary" /></p>
+              : post.summary && <p className="summary"><Highlight text={post.summary} terms={terms} field="summary" /></p>}
             <div className="metadata">
               {(post.category ?? []).map(category => <span key={`category-${category}`}><Highlight text={category} terms={terms} field="category" /></span>)}
               {(post.tags ?? []).map(tag => <span key={`tag-${tag}`}>#<Highlight text={tag} terms={terms} field="tags" /></span>)}
