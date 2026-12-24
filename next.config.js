@@ -1,3 +1,9 @@
+// A post URL answers with its Markdown export when the client lists text/markdown
+// and does not list text/html before it. Browsers never send text/markdown.
+const POST_ROUTE = "/:slug((?!(?:about|search|series|graph|ontology|api|404|500|_next)$)[^/.]+)"
+const PREFERS_MARKDOWN =
+  "(?!.*text/html.*text/markdown).*text/markdown(?!\\s*;\\s*q=0(?:\\.0*)?\\s*(?:,|$)).*"
+
 module.exports = {
   output: 'standalone',
   compiler: {
@@ -23,6 +29,11 @@ module.exports = {
         { source: "/llms.txt", destination: "/api/llms" },
         { source: "/:key([a-fA-F0-9]{8,128})\\.txt", destination: "/api/indexnow-key?key=:key" },
         { source: "/:slug\\.md", destination: "/api/markdown/:slug" },
+        {
+          source: POST_ROUTE,
+          has: [{ type: "header", key: "accept", value: PREFERS_MARKDOWN }],
+          destination: "/api/markdown/:slug",
+        },
       ],
       afterFiles: [],
       fallback: [],
@@ -59,6 +70,7 @@ module.exports = {
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
       { source: "/:path*", headers: securityHeaders },
+      { source: POST_ROUTE, headers: [{ key: "Vary", value: "Accept" }] },
     ]
   },
   images: {

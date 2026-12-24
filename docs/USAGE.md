@@ -335,6 +335,7 @@ docker compose logs blog
 | `GET /.well-known/security.txt` | 없음 | RFC 9116 취약점 제보 연락처·만료일·언어·canonical (`text/plain; charset=utf-8`) |
 | `GET /security.txt` | 없음 | 표준 `/.well-known/security.txt` 경로로 308 리다이렉트 |
 | `GET /{slug}.md` | — | 글의 Markdown 대체 표현 (`<link rel="alternate" type="text/markdown">`) |
+| `GET /{slug}` + `Accept: text/markdown` | — | 같은 주소에서 Markdown 표현으로 응답 (`text/html`이 앞에 있으면 HTML) |
 | `GET /{INDEXNOW_KEY}.txt` | — | IndexNow 키 검증 파일 |
 | `GET /api/similar?postId=<id-or-slug>&limit=5` | 없음 | 현재 문서 버전의 영속 EmbeddingGemma 벡터로 유사 글 반환. 벡터가 아직 없으면 `202` |
 | `GET /api/graph/search?q=<query>` | 없음 | 공식 SearchQuery prompt로 현재 문서 버전의 공개 글 검색. IP당 분당 6회·웹 프로세스당 동시 1개, 초과는 `429`와 `Retry-After`. 미설정·유지보수 중·서비스 장애는 `503`, 빈 검색어·8000자 초과는 `400` |
