@@ -92,7 +92,7 @@ describe("editor chrome navigation", () => {
   }
 
   const postEntries = () =>
-    Array.from(container.querySelectorAll("#tree-section-posts a")).map((a) => a.getAttribute("href"))
+    Array.from(container.querySelectorAll("#tree-section-posts a:not(.all-posts)")).map((a) => a.getAttribute("href"))
   const currentPostEntries = () =>
     Array.from(container.querySelectorAll('#tree-section-posts a[aria-current="page"]')).map(
       (a) => a.getAttribute("href")

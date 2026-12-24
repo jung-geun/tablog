@@ -46,6 +46,8 @@ export default function SearchExperience({ query, onQueryChange, sidebar = false
     else results.current[index]?.focus()
   }
   const keyDown = (event: KeyboardEvent, index: number) => {
+    // Enter and arrows belong to the IME while Hangul is being composed.
+    if (event.nativeEvent.isComposing) return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.key === "ArrowDown" && hits.length) {
       event.preventDefault()

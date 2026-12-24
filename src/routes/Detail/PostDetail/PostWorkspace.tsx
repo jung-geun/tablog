@@ -62,7 +62,14 @@ const PostWorkspace = styled.div`
   &.reading-mode .body { max-width: 900px; padding-top: 40px; }
   @container editor (max-width: 1099px) {
     .mode-switch button span { display: none; }
-    .document-grid.with-rail { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 3fr); }
+  }
+  /* Laptop widths: split needs the outline's room, so the outline gives way. */
+  @container editor (min-width: 820px) and (max-width: 1099px) {
+    .document-grid.with-rail:has(.document-panes--split) { grid-template-columns: minmax(0, 1fr); }
+    .document-grid.with-rail:has(.document-panes--split) .document-rail { display: none; }
+  }
+  @container editor (max-width: 819px) {
+    .document-grid.with-rail { grid-template-columns: minmax(0, 1fr); grid-template-rows: fit-content(30%) minmax(0, 1fr); }
     .document-grid.with-rail .document-main { grid-row: 2; }
     .document-grid.with-rail .document-rail { grid-row: 1; padding-block: 0; border-left: 0; border-bottom: 1px solid ${({ theme }) => theme.colors.editor.line}; }
     .document-panes--split { grid-template-columns: minmax(0, 1fr); }
@@ -78,7 +85,7 @@ const PostWorkspace = styled.div`
     .document-controls { width: 100%; justify-content: flex-end; }
     .mode-switch { margin-right: auto; }
     .mode-switch button span { display: inline; }
-    .document-grid.with-rail { grid-template-rows: minmax(0, min(96px, 25%)) minmax(0, 1fr); }
+    .document-toolbar .document-controls { flex-wrap: wrap; }
     .body, .document-panes--split .body { padding: 24px 16px 36px; }
     .post-title { font-size: 28px; }
     .notion-content { font-size: 15px; }

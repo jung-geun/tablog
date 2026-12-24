@@ -20,10 +20,11 @@ export const EDITOR_SCROLL_ROOT = ".page-content"
 
 const EditorShellInner = ({ children }: { children: ReactNode }) => {
   const { chrome, isFileTreeOpen, setFileTreeOpen } = useRouteChrome()
-  const { sidebarView, readingMode, settingsOpen, scrollToHeading } = useWorkbench()
+  const { sidebarView, setSidebarView, readingMode, setReadingMode, settingsOpen, scrollToHeading, isPanelOpen, setPanelOpen, documentContext } = useWorkbench()
   const events = useRouter()?.events
   const contentRef = useRef<HTMLDivElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
+  const editorBodyRef = useRef<HTMLDivElement>(null)
   const [navigation, setNavigation] = useState<"idle" | "loading" | "complete">("idle")
   const [sidebarWidth, setSidebarWidth] = useState(248)
   const [mobileDrawerReady, setMobileDrawerReady] = useState(false)
@@ -32,6 +33,38 @@ const EditorShellInner = ({ children }: { children: ReactNode }) => {
   const sidebarVisible = isFileTreeOpen && !readingMode
 
   useEffect(() => { setMobileDrawerReady(true) }, [])
+
+  // VS Code bindings that do not take over a browser shortcut people rely on.
+  useEffect(() => {
+    const showView = (view: "explorer" | "search") => { setReadingMode(false); setSidebarView(view); setFileTreeOpen(true) }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey) return
+      const key = event.key.toLowerCase()
+      let run: (() => void) | undefined
+      if (key === "f1") run = () => window.dispatchEvent(new CustomEvent("open-command-palette", { detail: { query: ">" } }))
+      else if (!event.metaKey && !event.ctrlKey) return
+      else if (event.shiftKey) run = key === "f" ? () => showView("search") : key === "e" ? () => showView("explorer") : undefined
+      else if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return
+      else if (key === "b") run = () => { setReadingMode(false); setFileTreeOpen(!sidebarVisible) }
+      else if (key === "j" && documentContext) run = () => { setReadingMode(false); setPanelOpen(readingMode || !isPanelOpen) }
+      if (!run) return
+      event.preventDefault()
+      run()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [sidebarVisible, readingMode, isPanelOpen, documentContext, setSidebarView, setReadingMode, setFileTreeOpen, setPanelOpen])
+
+  // The open mobile drawer covers the editor, so focus must not move behind it.
+  useEffect(() => {
+    const body = editorBodyRef.current
+    if (!body || !mobileDrawerReady || !sidebarVisible) return
+    const narrow = window.matchMedia("(max-width: 960px)")
+    const update = () => { body.inert = narrow.matches }
+    update()
+    narrow.addEventListener("change", update)
+    return () => { narrow.removeEventListener("change", update); body.inert = false }
+  }, [mobileDrawerReady, sidebarVisible])
 
   useEffect(() => {
     if (!mobileDrawerReady || !sidebarVisible) return
@@ -156,9 +189,9 @@ const EditorShellInner = ({ children }: { children: ReactNode }) => {
           setSidebarWidth((width) => event.key === "Home" ? 180 : event.key === "End" ? 420 : Math.min(420, Math.max(180, width + (event.key === "ArrowRight" ? 10 : -10))))
         }} />}
       {sidebarVisible && <button type="button" className="filetree-backdrop" aria-label="Close sidebar" onClick={() => setFileTreeOpen(false)} />}
-      <div className="editor-body">
+      <div className="editor-body" ref={editorBodyRef}>
         <TabBar />
-        {!settingsOpen && <TabSessionControls preferencesOpen={false} onClosePreferences={() => contentRef.current?.focus({ preventScroll: true })} />}
+        {!settingsOpen && <div className="tab-consent"><TabSessionControls preferencesOpen={false} onClosePreferences={() => contentRef.current?.focus({ preventScroll: true })} /></div>}
         <div className="route-signal" data-navigation={navigation} aria-hidden="true" />
         <div id="workbench-content" tabIndex={-1} className="page-content" ref={contentRef} aria-busy={navigation === "loading"}>{children}</div>
       </div>
@@ -190,6 +223,11 @@ const StyledWrapper = styled.div`
   .sidebar-resize { width: 4px; flex-shrink: 0; cursor: col-resize; touch-action: none; background: ${({ theme }) => theme.colors.editor.line}; }
   .sidebar-resize:hover, .sidebar-resize:focus-visible { background: ${({ theme }) => theme.colors.editor.accent}; outline: 0; }
   .editor-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .editor-body { position: relative; }
+  /* A notification, so it never pushes the article down. Phones find it in Settings. */
+  .tab-consent { position: absolute; right: 16px; bottom: 16px; z-index: 40; width: min(380px, calc(100% - 32px)); box-shadow: 0 4px 20px #0006; }
+  .tab-consent:empty { display: none; }
+  @media (max-width: 960px) { .tab-consent { display: none; } }
   .page-content { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; display: flex; flex-direction: column; scroll-behavior: auto; }
   .page-content:focus { outline: none; }
   .page-content { container: editor / inline-size; }
