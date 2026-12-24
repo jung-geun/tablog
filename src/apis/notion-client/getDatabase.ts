@@ -11,6 +11,8 @@ import {
 import { getOfficialNotionClient } from "./notionClient"
 import { cacheStore, keys } from "src/libs/cache"
 import { debugLog } from "src/libs/utils/logger"
+import { normalizeNotionPost } from "./postModel"
+import { isPublicPost } from "src/libs/utils/notion/publication"
 
 const DATABASE_TTL_MS = 30 * 60 * 1000 // 30 minutes
 
@@ -126,6 +128,42 @@ function parseViewProperties(view: any): TDbViewProperty[] | null {
   }))
 }
 
+type PickedView = {
+  id: string
+  type: TDbView | null
+  properties: TDbViewProperty[] | null
+  filter?: unknown
+  sorts?: unknown[]
+}
+
+const sameId = (a: string | undefined, b: string | undefined) =>
+  !!a && !!b && a.replace(/-/g, "").toLowerCase() === b.replace(/-/g, "").toLowerCase()
+
+/** Rows of the blog's own data source are drafts unless they are listed publicly. */
+function isListedBlogRow(page: any): boolean {
+  try {
+    const post = normalizeNotionPost(page)
+    return isPublicPost(post) && post.status?.[0] !== "PublicOnDetail"
+  } catch {
+    return false
+  }
+}
+
+/** Names of properties that every offered view hides; their values stay private. */
+function hiddenProperties(
+  schemas: TDbPropertySchema[], views: TDbViewMeta[], groupBy: string | null
+): Set<string> {
+  if (views.length === 0) return new Set()
+  const isHidden = (schema: TDbPropertySchema) => views.every(view =>
+    view.properties?.some(p => (p.propertyId === schema.id || p.name === schema.name) && !p.visible))
+  return new Set(schemas
+    // Title and files render as the card heading and cover whatever the column setting.
+    .filter(schema => schema.type !== "title" && schema.type !== "files")
+    .filter(schema => !(schema.name === groupBy && views.some(view => view.type === "board")))
+    .filter(isHidden)
+    .map(schema => schema.name))
+}
+
 /**
  * SDK 5.14+ Views API: fetch the column configuration for the view that
  * matches the block's explicit view type. If `preferredType` is given, finds
@@ -139,7 +177,7 @@ async function fetchViewInfo(
   databaseId: string,
   notion: any,
   opts?: { fallbackDataSourceId?: string; preferredType?: TDbView | null }
-): Promise<{ picked: { id: string; type: TDbView | null; properties: TDbViewProperty[] | null } | null; all: TDbViewMeta[] }> {
+): Promise<{ picked: PickedView | null; all: TDbViewMeta[] }> {
   const empty = { picked: null, all: [] as TDbViewMeta[] }
   try {
     let viewsResp: any = await notion.views.list({
@@ -157,40 +195,37 @@ async function fetchViewInfo(
     const refs: any[] = viewsResp?.results ?? []
     if (refs.length === 0) return empty
 
-    let pickedEntry: { id: string; type: TDbView | null; properties: TDbViewProperty[] | null } | null = null
-    const all: TDbViewMeta[] = []
+    const entries: (PickedView & { meta: TDbViewMeta })[] = []
 
     for (const ref of refs) {
       const viewId = ref?.id
       if (!viewId) continue
-      const v: any = await notion.views.retrieve({ view_id: viewId }).catch(() => null)
-      if (!v) continue
+      const v: any = await notion.views.retrieve({ view_id: viewId })
       const t = parseViewType(v?.type)
       if (!t) continue  // skip unsupported view types entirely
       const properties = parseViewProperties(v)
       const name: string | null = (v?.name as string) ?? (v?.title as string) ?? null
-      const meta: TDbViewMeta = { id: viewId, type: t, name: name || null, properties }
-      all.push(meta)
-      if (!pickedEntry && !opts?.preferredType) {
-        pickedEntry = { id: viewId, type: t, properties }
-      }
-      if (opts?.preferredType && t === opts.preferredType && !pickedEntry) {
-        pickedEntry = { id: viewId, type: t, properties }
-      }
+      entries.push({
+        id: viewId, type: t, properties,
+        filter: v?.filter ?? undefined,
+        sorts: v?.sorts?.length ? v.sorts : undefined,
+        meta: { id: viewId, type: t, name: name || null, properties },
+      })
     }
 
-    if (!pickedEntry && all.length > 0) {
-      const first = all[0]
-      pickedEntry = { id: first.id, type: first.type, properties: first.properties }
-    }
+    const picked = entries.find(entry => entry.type === opts?.preferredType) ?? entries[0] ?? null
+    // All tabs share one row set, so only offer tabs with the same filter.
+    const filterKey = JSON.stringify(picked?.filter ?? null)
+    const all = entries.filter(entry => JSON.stringify(entry.filter ?? null) === filterKey).map(entry => entry.meta)
 
     debugLog(
-      `[views] ${databaseId} → preferred=${opts?.preferredType ?? "-"} picked=${pickedEntry?.type ?? "none"} allViews=${all.length}`
+      `[views] ${databaseId} → preferred=${opts?.preferredType ?? "-"} picked=${picked?.type ?? "none"} allViews=${all.length}`
     )
-    return { picked: pickedEntry, all }
+    return { picked, all }
   } catch (e: any) {
-    debugLog(`[views] fetchViewInfo failed for ${databaseId}: ${e?.message ?? e}`)
-    return empty
+    // Without the view its filter is unknown; showing every row could expose
+    // rows the author filtered out. Fail this block instead (it is not cached).
+    throw new Error(`Views unavailable for ${databaseId}: ${e?.message ?? e}`)
   }
 }
 
@@ -253,6 +288,12 @@ export async function getDatabase(
       async () => {
         debugLog(`📡 Fetching database: ${databaseId} (data_source: ${dataSourceId})`)
 
+        const viewInfo = await fetchViewInfo(databaseId, notion, {
+          fallbackDataSourceId: opts?.fallbackDataSourceId,
+          preferredType: detectView(blockFormat, null),
+        })
+        const { filter, sorts } = viewInfo.picked ?? {}
+
         const allPages: any[] = []
         let cursor: string | undefined = undefined
         const MAX_DB_ROWS = 5_000
@@ -262,9 +303,13 @@ export async function getDatabase(
             data_source_id: dataSourceId,
             page_size: 100,
             start_cursor: cursor,
+            ...(filter ? { filter: filter as any } : {}),
+            ...(sorts ? { sorts: sorts as any } : {}),
           })
           const results = queryResp.results ?? []
-          allPages.push(...results)
+          allPages.push(...(sameId(dataSourceId, process.env.NOTION_DATASOURCE_ID)
+            ? results.filter(isListedBlogRow)
+            : results))
 
           if (allPages.length > MAX_DB_ROWS) {
             allPages.length = MAX_DB_ROWS
@@ -313,19 +358,16 @@ export async function getDatabase(
         // is 'table'. The Views API call lives inside this getOrSet body
         // so it's cached together with the database content.
         const explicitView = detectView(blockFormat, groupBy)
-        const viewInfo = await fetchViewInfo(databaseId, notion, {
-          fallbackDataSourceId: opts?.fallbackDataSourceId,
-          preferredType: explicitView,
-        })
         const view: TDbView = explicitView ?? viewInfo.picked?.type ?? "table"
         const viewProperties = viewInfo.picked?.properties ?? null
         const views = viewInfo.all
         const defaultViewId = viewInfo.picked?.id
 
+        const hidden = hiddenProperties(propertySchemas, views, groupBy)
         const dbRows = allPages.map((page: any) => {
           const values: Record<string, unknown> = {}
           for (const [name, prop] of Object.entries(page.properties ?? {})) {
-            values[name] = normalizeValue(prop)
+            if (!hidden.has(name)) values[name] = normalizeValue(prop)
           }
           return {
             id: page.id,
