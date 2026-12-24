@@ -80,6 +80,10 @@ type Lease = {
   release: () => Promise<void>
 }
 const IO_TIMEOUT_MS = 5000
+// The state is several MB; a busy host needs longer than a small command does.
+const COMMAND_TIMEOUT_MS = 15_000
+// How long a verified snapshot may keep serving reads while Redis is unreachable.
+const MAX_STALE_MS = 5 * 60_000
 
 function unavailable(message: string): Error & { statusCode: number } {
   return Object.assign(new Error(message), { statusCode: 503 })
@@ -122,7 +126,7 @@ async function connectRedis(config: Extract<StorageConfig, { kind: "redis" }>): 
   const client = new Redis(config.url, {
     lazyConnect: true, enableOfflineQueue: false, maxRetriesPerRequest: 0,
     retryStrategy: () => null, connectTimeout: IO_TIMEOUT_MS,
-    commandTimeout: IO_TIMEOUT_MS,
+    commandTimeout: COMMAND_TIMEOUT_MS,
   })
   // Transport errors are surfaced by awaited commands, without logging credentials.
   client.on("error", () => undefined)
@@ -148,6 +152,7 @@ return redis.call('PEXPIRE', KEYS[1], ARGV[2])`
 const SAVE = `
 if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
 redis.call('SET', KEYS[2], ARGV[2])
+redis.call('SET', KEYS[3], ARGV[4])
 redis.call('PEXPIRE', KEYS[1], ARGV[3])
 return 1`
 const RELEASE = `
@@ -157,6 +162,7 @@ async function redisLease(config: Extract<StorageConfig, { kind: "redis" }>): Pr
   const client = await connectRedis(config)
   const lockKey = `${config.prefix}:lock`
   const stateKey = `${config.prefix}:state`
+  const tagKey = `${config.prefix}:tag`
   const token = randomUUID()
   try {
     if (await client.set(lockKey, token, "PX", config.leaseMs, "NX") !== "OK") {
@@ -192,7 +198,7 @@ async function redisLease(config: Extract<StorageConfig, { kind: "redis" }>): Pr
     save: async state => {
       assertLease()
       // Fencing and SET happen in the same script, so an expired owner cannot save.
-      if (await client.eval(SAVE, 2, lockKey, stateKey, token, encode(state), config.leaseMs) !== 1) {
+      if (await client.eval(SAVE, 3, lockKey, stateKey, tagKey, token, encode(state), config.leaseMs, randomUUID()) !== 1) {
         lost = true
         throw unavailable("Content storage lease was lost before saving")
       }
@@ -365,6 +371,74 @@ export async function readStoredContent(): Promise<ContentState | null> {
     const raw = await client.get(`${config.prefix}:state`)
     return raw === null ? null : decode(raw)
   } finally { await closeRedis(client) }
+}
+
+type CachedContent = { key: string; tag: string; state: ContentState; verifiedAt: number }
+let cachedContent: CachedContent | undefined
+let reader: { url: string; client: Redis } | undefined
+let inFlightRead: { key: string; promise: Promise<ContentState | null> } | undefined
+
+function readerClient(url: string): Redis {
+  if (reader?.url === url) return reader.client
+  reader?.client.disconnect()
+  // Shared, reconnecting read connection. Writers keep their own dedicated client.
+  const client = new Redis(url, {
+    maxRetriesPerRequest: 1, connectTimeout: IO_TIMEOUT_MS, commandTimeout: COMMAND_TIMEOUT_MS,
+  })
+  client.on("error", () => undefined)
+  reader = { url, client }
+  return client
+}
+
+async function readTagged(config: Extract<StorageConfig, { kind: "redis" }>): Promise<ContentState | null> {
+  const key = `${config.url}|${config.prefix}`
+  const client = readerClient(config.url)
+  const known = cachedContent?.key === key ? cachedContent : undefined
+  const startedAt = Date.now()
+  let raw: string | null
+  let tag: string | null
+  try {
+    if (known && await client.get(`${config.prefix}:tag`) === known.tag) {
+      known.verifiedAt = startedAt
+      return known.state
+    }
+    // MGET is atomic, so the tag always describes exactly this state.
+    ;[raw, tag] = await client.mget(`${config.prefix}:state`, `${config.prefix}:tag`)
+  } catch (error) {
+    if (known && startedAt - known.verifiedAt < MAX_STALE_MS) {
+      console.warn("[content-storage] Read failed; serving the last verified state", error instanceof Error ? error.message : error)
+      return known.state
+    }
+    throw error
+  }
+  if (raw === null) { cachedContent = undefined; return null }
+  const state = decode(raw)
+  // State written before tags existed is read in full until the next save.
+  cachedContent = tag ? { key, tag, state, verifiedAt: startedAt } : undefined
+  return state
+}
+
+/**
+ * Read path for page renders: re-reads the multi-MB state only after a save.
+ * The result is shared between requests; callers must not mutate it.
+ */
+export async function readCachedContent(): Promise<ContentState | null> {
+  const config = configuration()
+  if (config.kind === "file") return readStoredContent()
+  const key = `${config.url}|${config.prefix}`
+  if (inFlightRead?.key === key) return inFlightRead.promise
+  const promise = readTagged(config).finally(() => {
+    if (inFlightRead?.promise === promise) inFlightRead = undefined
+  })
+  inFlightRead = { key, promise }
+  return promise
+}
+
+/** Test and shutdown hook. */
+export function closeContentReader(): void {
+  reader?.client.disconnect()
+  reader = undefined
+  cachedContent = undefined
 }
 
 /** All content mutations must await load/save inside this global operation lock. */
