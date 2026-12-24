@@ -13,7 +13,7 @@ import {
 import { getOfficialNotionClient } from 'src/apis/notion-client/notionClient'
 import { imageBlobCache, getImageCacheTtl } from 'src/libs/cache/imageBlobCache'
 import { extractS3ImageId } from 'src/libs/utils/image/cache/hashUtils'
-import { getIpHash, checkImageProxyRateLimit } from 'src/libs/utils/security'
+import { getIpHash, checkImageProxyRateLimit, isTrustedNotionFileUrl } from 'src/libs/utils/security'
 
 const FETCH_TIMEOUT_MS = 10_000
 const MAX_IMAGE_BYTES = 16 * 1024 * 1024
@@ -21,8 +21,6 @@ const MAX_IMAGE_BYTES = 16 * 1024 * 1024
 const REFRESHABLE_STATUS = new Set([401, 403, 404, 410])
 
 const ALLOWED_HOSTS = [
-  /\.amazonaws\.com$/i,
-  /^amazonaws\.com$/i,
   /\.notion\.so$/i,
   /^notion\.so$/i,
   /\.notion\.com$/i,
@@ -33,6 +31,33 @@ const ALLOWED_HOSTS = [
   /^opengraph\.githubassets\.com$/i,
   /^github\.githubassets\.com$/i,
 ]
+
+// www.notion.so/image/... answers with a redirect to this CDN host.
+const NOTION_IMAGE_CDN_HOST = 'img.notionusercontent.com'
+
+// Proxied bytes are untrusted. The sandbox stops scripts in an SVG from running
+// on the blog origin when the proxy URL is opened as a document.
+const IMAGE_RESPONSE_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+
+/** Stable Notion file UUID, read only from the path of a trusted Notion file URL. */
+function getTrustedS3ImageId(rawUrl: string): string | null {
+  if (!isTrustedNotionFileUrl(rawUrl)) return null
+  const { origin, pathname } = new URL(rawUrl)
+  return extractS3ImageId(`${origin}${pathname}`)?.toLowerCase() ?? null
+}
+
+// v2: entries written before the file UUID was verified must not be reused.
+const s3CacheKey = (id: string) => `img_s3v2_${id.toLowerCase()}`
+
+function sendImage(res: NextApiResponse, image: { buffer: Buffer; contentType: string }) {
+  res.setHeader('Content-Type', image.contentType)
+  res.setHeader('Content-Security-Policy', IMAGE_RESPONSE_CSP)
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
+  res.setHeader('CDN-Cache-Control', 'public, max-age=31536000')
+  res.setHeader('Content-Length', image.buffer.byteLength)
+  return res.status(200).send(image.buffer)
+}
 
 const LOG_FIELD_MAX_LEN = 2000
 
@@ -51,17 +76,41 @@ function sanitizeForLog(value: string): string {
   }
 }
 
+/** Allow exactly one hop, from Notion's image endpoint to its own CDN. */
+function getNotionCdnRedirect(from: string, location: string | null): string | null {
+  if (!location) return null
+  try {
+    const source = new URL(from)
+    const target = new URL(location, source)
+    return /(^|\.)notion\.(so|com)$/i.test(source.hostname)
+      && target.protocol === 'https:'
+      && !target.port
+      && target.hostname === NOTION_IMAGE_CDN_HOST
+      ? target.toString()
+      : null
+  } catch {
+    return null
+  }
+}
+
 async function safeFetch(url: string): Promise<Response> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   try {
-    const response = await fetch(url, {
+    const request = (target: string) => fetch(target, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NotionImageProxy/1.0)' },
       redirect: 'manual',
       signal: controller.signal,
     })
-    if (response.status >= 300 && response.status < 400) {
-      throw new Error(`Refusing to follow redirect: ${response.status}`)
+    const isRedirect = (status: number) => status >= 300 && status < 400
+    let response = await request(url)
+    if (isRedirect(response.status)) {
+      const target = getNotionCdnRedirect(url, response.headers.get('location'))
+      if (!target) throw new Error(`Refusing to follow redirect: ${response.status}`)
+      response = await request(target)
+      if (isRedirect(response.status)) {
+        throw new Error(`Refusing to follow redirect: ${response.status}`)
+      }
     }
     return response
   } finally {
@@ -74,7 +123,7 @@ function validateImageSource(rawUrl: string, label = "image URL"): URL {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`${label} protocol not allowed`)
   }
-  if (!ALLOWED_HOSTS.some((re) => re.test(url.hostname))) {
+  if (!isTrustedNotionFileUrl(url.toString()) && !ALLOWED_HOSTS.some((re) => re.test(url.hostname))) {
     throw new Error(`${label} host not allowed`)
   }
   return url
@@ -193,14 +242,18 @@ const extractUrlFromBlock = (block: any): string | null => {
   return extractUrlFromFileValue(typeValue)
 }
 
-const extractUrlFromProperty = (property: any, declaredType?: string): string | null => {
+const extractUrlFromProperty = (
+  property: any,
+  declaredType: string | undefined,
+  matches: (url: string | null) => boolean
+): string | null => {
   if (!property || typeof property !== "object") return null
   const propType = declaredType || property.type
 
   if (propType === "files" || propType === "file") {
     const files: any[] | undefined = property.files
     if (Array.isArray(files) && files.length > 0) {
-      return extractUrlFromFileValue(files[0])
+      return files.map(extractUrlFromFileValue).find(matches) ?? null
     }
   }
 
@@ -216,7 +269,12 @@ const extractUrlFromCover = (cover: any): string | null => {
   return extractUrlFromFileValue(cover)
 }
 
-const refreshImageUrlFromNotion = async (metadata: ImageProxyMetadata) => {
+// blockId/pageId come from the query string, so when the caller expects a specific
+// file only a URL for that same file UUID may be returned (and later cached).
+const refreshImageUrlFromNotion = async (metadata: ImageProxyMetadata, expectedId?: string | null) => {
+  const matches = (url: string | null) =>
+    !!url && (!expectedId || getTrustedS3ImageId(url) === expectedId.toLowerCase())
+
   if (!metadata.blockId && !metadata.pageId) {
     return { url: null, via: undefined as string | undefined }
   }
@@ -228,7 +286,7 @@ const refreshImageUrlFromNotion = async (metadata: ImageProxyMetadata) => {
       try {
         const block = await notion.blocks.retrieve({ block_id: metadata.blockId })
         const refreshed = extractUrlFromBlock(block)
-        if (refreshed) {
+        if (matches(refreshed)) {
           return { url: refreshed, via: "block" }
         }
       } catch (err) {
@@ -241,14 +299,14 @@ const refreshImageUrlFromNotion = async (metadata: ImageProxyMetadata) => {
         const page = await notion.pages.retrieve({ page_id: metadata.pageId })
         if (metadata.property) {
           const property = (page as any)?.properties?.[metadata.property]
-          const refreshed = extractUrlFromProperty(property, metadata.propertyType)
+          const refreshed = extractUrlFromProperty(property, metadata.propertyType, matches)
           if (refreshed) {
             return { url: refreshed, via: "page-property" }
           }
         }
 
         const coverUrl = extractUrlFromCover((page as any)?.cover)
-        if (coverUrl) {
+        if (matches(coverUrl)) {
           return { url: coverUrl, via: "page-cover" }
         }
       } catch (err) {
@@ -288,7 +346,7 @@ export default async function handler(
 
   // ── kind=s3: stable UUID-keyed path with BLOB disk cache ─────────────────
   if (kind === 's3' && id) {
-    const cacheKey = `img_s3_${id}`
+    const cacheKey = s3CacheKey(id)
 
     // In-flight dedup: wait for an identical concurrent cold-miss rather than
     // making a second Notion API call for the same image.
@@ -296,11 +354,7 @@ export default async function handler(
     if (existing) {
       const result = await existing
       if (result) {
-        res.setHeader('Content-Type', result.contentType)
-        res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
-        res.setHeader('CDN-Cache-Control', 'public, max-age=31536000')
-        res.setHeader('Content-Length', result.buffer.byteLength)
-        return res.status(200).send(result.buffer)
+        return sendImage(res, result)
       }
     }
 
@@ -317,11 +371,7 @@ export default async function handler(
       if (cached) {
         resolveInFlight(cached)
         inFlightMap.delete(cacheKey)
-        res.setHeader('Content-Type', cached.contentType)
-        res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
-        res.setHeader('CDN-Cache-Control', 'public, max-age=31536000')
-        res.setHeader('Content-Length', cached.buffer.byteLength)
-        return res.status(200).send(cached.buffer)
+        return sendImage(res, cached)
       }
     } catch {
       // non-fatal cache read failure — continue to origin
@@ -330,7 +380,7 @@ export default async function handler(
     try {
       let signedUrl = getLruSignedUrl(id)
       if (!signedUrl) {
-        const refreshed = await refreshImageUrlFromNotion(metadata)
+        const refreshed = await refreshImageUrlFromNotion(metadata, id)
         if (!refreshed.url) {
           resolveInFlight(null)
           inFlightMap.delete(cacheKey)
@@ -378,7 +428,7 @@ export default async function handler(
         const status = imageResponse?.status
         if (status && REFRESHABLE_STATUS.has(status)) {
           signedUrlLru.delete(id)
-          const refreshed = await refreshImageUrlFromNotion(metadata)
+          const refreshed = await refreshImageUrlFromNotion(metadata, id)
           if (refreshed.url && refreshed.url !== signedUrlToUse) {
             try {
               const validated = validateImageSource(refreshed.url, "refreshed image URL")
@@ -415,11 +465,7 @@ export default async function handler(
       resolveInFlight(image)
       inFlightMap.delete(cacheKey)
 
-      res.setHeader('Content-Type', image.contentType)
-      res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
-      res.setHeader('CDN-Cache-Control', 'public, max-age=31536000')
-      res.setHeader('Content-Length', image.buffer.byteLength)
-      return res.status(200).send(image.buffer)
+      return sendImage(res, image)
     } catch (error) {
       resolveInFlight(null)
       inFlightMap.delete(cacheKey)
@@ -545,17 +591,13 @@ export default async function handler(
   resolvedUrl = parsedUrl.toString()
 
   // BLOB cache check for legacy url= requests that contain a stable S3 UUID
-  const legacyS3Id = extractS3ImageId(resolvedUrl)
-  const legacyCacheKey = legacyS3Id ? `img_s3_${legacyS3Id}` : null
+  const legacyS3Id = getTrustedS3ImageId(resolvedUrl)
+  const legacyCacheKey = legacyS3Id ? s3CacheKey(legacyS3Id) : null
   if (legacyCacheKey) {
     try {
       const cached = await imageBlobCache.get(legacyCacheKey)
       if (cached) {
-        res.setHeader('Content-Type', cached.contentType)
-        res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
-        res.setHeader('CDN-Cache-Control', 'public, max-age=31536000')
-        res.setHeader('Content-Length', cached.buffer.byteLength)
-        return res.status(200).send(cached.buffer)
+        return sendImage(res, cached)
       }
     } catch {
       // non-fatal
@@ -601,7 +643,7 @@ export default async function handler(
       const status = imageResponse?.status
       if (!refreshDiagnostics.attempted && shouldAttemptRefresh(status, metadata)) {
         refreshDiagnostics.attempted = true
-        const refreshed = await refreshImageUrlFromNotion(metadata)
+        const refreshed = await refreshImageUrlFromNotion(metadata, legacyS3Id)
         if (refreshed.url && refreshed.url !== currentUrl) {
           try {
             const validatedRefreshed = validateImageSource(refreshed.url, 'refreshed image URL')
@@ -649,11 +691,7 @@ export default async function handler(
         .catch(() => {})
     }
 
-    res.setHeader('Content-Type', image.contentType)
-    res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
-    res.setHeader('CDN-Cache-Control', 'public, max-age=31536000')
-    res.setHeader('Content-Length', image.buffer.byteLength)
-    return res.status(200).send(image.buffer)
+    return sendImage(res, image)
   } catch (error) {
     console.error('Error proxying image:', error)
 
