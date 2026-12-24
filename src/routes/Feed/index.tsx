@@ -42,7 +42,7 @@ const StyledWrapper = styled.main`
   h1 { font-size: 28px; line-height: 1.2; font-weight: 400; margin: 0 0 5px; letter-spacing: -0.5px; }
   h2 { font-size: 17px; font-weight: 400; margin: 0 0 12px; }
   h3 { font-size: 12px; font-weight: 500; color: ${({ theme }) => theme.colors.editor.fg3}; margin: 0 0 9px; }
-  a { text-decoration: none; color: ${({ theme }) => theme.colors.editor.accent}; }
+  a { text-decoration: none; color: ${({ theme }) => theme.colors.editor.accent3}; }
   button { cursor: pointer; font: inherit; }
   a:focus-visible, button:focus-visible { outline: 1px solid ${({ theme }) => theme.colors.editor.accent}; outline-offset: 2px; }
   .workspace-name { margin: 0 0 20px; font-size: 15px; color: ${({ theme }) => theme.colors.editor.fg3}; }
@@ -53,7 +53,7 @@ const StyledWrapper = styled.main`
   .author-bio { color: ${({ theme }) => theme.colors.editor.fg2}; margin: 10px 0 0; line-height: 1.6; }
   .start-section { margin: 28px 0; }
   .start-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
-  .start-actions > a, .start-actions > button { display: flex; gap: 9px; align-items: flex-start; padding: 8px 6px; background: transparent; border: 0; color: ${({ theme }) => theme.colors.editor.accent}; text-align: left; }
+  .start-actions > a, .start-actions > button { display: flex; gap: 9px; align-items: flex-start; padding: 8px 6px; background: transparent; border: 0; color: ${({ theme }) => theme.colors.editor.accent3}; text-align: left; }
   .start-actions > a:hover, .start-actions > button:hover { background: ${({ theme }) => theme.colors.editor.bg3}; }
   .start-actions small { display: block; font-size: 11px; line-height: 1.5; margin-top: 3px; color: ${({ theme }) => theme.colors.editor.fg3}; }
   .welcome-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; }

@@ -166,7 +166,7 @@ const StyledWrapper = styled.div`
 
     .label {
       font-size: 13px;
-      color: ${({ theme }) => theme.colors.editor.accent};
+      color: ${({ theme }) => theme.colors.editor.accent3};
       font-weight: 500;
     }
 
@@ -218,7 +218,7 @@ const StyledWrapper = styled.div`
 
     .nick {
       font-size: 12px;
-      color: ${({ theme }) => theme.colors.editor.accent};
+      color: ${({ theme }) => theme.colors.editor.accent3};
       font-weight: 500;
     }
 
@@ -306,8 +306,8 @@ const StyledWrapper = styled.div`
       }
 
       button {
-        background: ${({ theme }) => theme.colors.editor.accent};
-        color: #fff;
+        background: ${({ theme }) => theme.colors.editor.accent3};
+        color: ${({ theme }) => theme.colors.editor.bg};
         border: none;
         border-radius: 3px;
         padding: 6px 14px;

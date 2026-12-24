@@ -146,7 +146,7 @@ const StyledWrapper = styled.div`
 
     &::before {
       content: "# ";
-      color: ${({ theme }) => theme.colors.editor.accent};
+      color: ${({ theme }) => theme.colors.editor.accent3};
       font-weight: 400;
     }
   }

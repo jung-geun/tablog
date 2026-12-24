@@ -3,6 +3,7 @@ import type { Block } from "notion-types"
 import { getBlockTitle } from "notion-utils"
 import { useNotionContext } from "react-notion-x"
 import katex from "katex"
+import "katex/dist/katex.min.css"
 import { parseInlineMath } from "src/libs/utils/notion/inlineMath"
 
 type Props = {

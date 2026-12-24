@@ -95,7 +95,7 @@ const StyledWrapper = styled.div`
 
       &::before {
         content: "## ";
-        color: ${({ theme }) => theme.colors.editor.accent};
+        color: ${({ theme }) => theme.colors.editor.accent3};
         font-weight: 400;
       }
     }
@@ -107,7 +107,7 @@ const StyledWrapper = styled.div`
       display: block;
       margin-bottom: 24px;
 
-      .arrow { color: ${({ theme }) => theme.colors.editor.accent}; }
+      .arrow { color: ${({ theme }) => theme.colors.editor.accent3}; }
     }
   }
 
@@ -153,7 +153,7 @@ const StyledWrapper = styled.div`
           font-size: 10px;
           padding: 1px 8px;
           background: ${({ theme }) => theme.colors.editor.bg2};
-          color: ${({ theme }) => theme.colors.editor.accent};
+          color: ${({ theme }) => theme.colors.editor.accent3};
           border: 1px solid ${({ theme }) => theme.colors.editor.line};
           text-transform: uppercase;
           letter-spacing: 1px;

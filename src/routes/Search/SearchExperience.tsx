@@ -125,7 +125,7 @@ const StyledSearch = styled.div`
   code { font: 10px var(--font-mono, monospace); color: ${({ theme }) => theme.colors.editor.fg2}; }
   .facets { display: flex; gap: 5px; flex-wrap: wrap; margin: 16px 0; }
   .facets button { padding: 4px 8px; border: 1px solid ${({ theme }) => theme.colors.editor.line}; }
-  .facets button[aria-pressed=true] { background: ${({ theme }) => theme.colors.editor.accentSoft}; color: ${({ theme }) => theme.colors.editor.accent}; border-color: ${({ theme }) => theme.colors.editor.accent}; }
+  .facets button[aria-pressed=true] { background: ${({ theme }) => theme.colors.editor.accentSoft}; color: ${({ theme }) => theme.colors.editor.fg2}; border-color: ${({ theme }) => theme.colors.editor.accent}; }
   .result-status { color: ${({ theme }) => theme.colors.editor.fg3}; font-size: 11px; margin: 16px 0 8px; font-variant-numeric: tabular-nums; }
   .results { list-style: none; margin: 0; padding: 0; }
   .results a { display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px; text-decoration: none; color: inherit; border-bottom: 1px solid ${({ theme }) => theme.colors.editor.line}; }
@@ -141,7 +141,7 @@ const StyledSearch = styled.div`
   .metadata > span { overflow-wrap: anywhere; max-width: 100%; }
   mark { color: ${({ theme }) => theme.colors.editor.fg}; background: ${({ theme }) => theme.colors.editor.accentSoft}; box-shadow: inset 0 -1px ${({ theme }) => theme.colors.editor.accent}; }
   .empty { color: ${({ theme }) => theme.colors.editor.fg2}; padding: 20px 0; }
-  .open-editor { display: flex; align-items: center; gap: 6px; padding: 8px 0; color: ${({ theme }) => theme.colors.editor.accent}; text-decoration: none; }
+  .open-editor { display: flex; align-items: center; gap: 6px; padding: 8px 0; color: ${({ theme }) => theme.colors.editor.accent3}; text-decoration: none; }
   a:focus-visible, button:focus-visible { outline: 1px solid ${({ theme }) => theme.colors.editor.accent}; outline-offset: -1px; }
   @media (max-width: ${({ theme }) => theme.variables.breakpoint}px) { .result-thumbnail { width: 96px; } .results a { gap: 10px; padding: 12px 0; } .results a > svg { display: none; } }
   &[data-sidebar=true] { .results a { padding: 8px 2px; gap: 8px; } .result-thumbnail { width: 56px; } .summary { -webkit-line-clamp: 1; font-size: 11px; } .result-title { font-size: 12px; } .metadata { font-size: 10px; } }
