@@ -19,6 +19,7 @@ import {
   rewriteRecordMapInternalLinks,
 } from "src/libs/utils/notion/rewriteInternalLinks"
 import usePostsQuery from "src/hooks/usePostsQuery"
+import { optimizedImageUrl } from "src/libs/utils/image/optimizedImageUrl"
 import { NotionRenderer as CoreNotionRenderer } from "react-notion-x"
 import { ArticleCode, ArticleEquation, ManualArticleAds } from "./ManualArticleAds"
 import ArticleFlow from "src/components/ArticleFlow"
@@ -72,7 +73,8 @@ const Modal = dynamic(
 
 const mapImageUrlWrapper = (url: string | undefined, block: Block) => {
   if (!url) return ""
-  return customMapImageUrl(url, block, { source: 'recordMap' })
+  const mapped = customMapImageUrl(url, block, { source: 'recordMap' })
+  return block.type === "image" ? optimizedImageUrl(url, mapped) : mapped
 }
 
 type Props = {

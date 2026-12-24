@@ -150,7 +150,7 @@ const PostDetail = ({ searchProfile = null }: { searchProfile?: SearchProfile | 
             <article className={`body${isAbout ? " about-body" : ""}`} lang={translation.active ? translation.targetLanguage : CONFIG.lang}>
               <header><div className="preview-label">Markdown Preview</div><h1 className="post-title">{translation.article.title}</h1><Frontmatter title={translation.article.title} date={published} modifiedDate={meaningfulModified} authors={authors} category={category} tags={data.tags} /></header>
               {summary && !isAbout && <p className="post-summary">{summary}</p>}
-              {data.thumbnail && !isAbout && <div className="hero-thumb"><Image src={data.thumbnail} alt={data.title} fill sizes="(max-width: 960px) 100vw, 760px" className="object-cover" /></div>}
+              {data.thumbnail && !isAbout && <div className="hero-thumb"><Image src={data.thumbnail} alt={data.title} fill loading="eager" fetchPriority="high" sizes="(max-width: 960px) 100vw, 760px" className="object-cover" /></div>}
               {isAbout && <div className="about-sections"><p className="profile-bio">{CONFIG.profile.role}{CONFIG.profile.bio ? ` · ${CONFIG.profile.bio}` : ""}</p><details open><summary>Writing & activity</summary><StatsGrid stats={getStats(allPosts)} /><ActivityHeatmap /><GitHubContributions username={CONFIG.profile.github} /></details><details><summary>Tools & technologies</summary><StackGrid /></details><details open><summary>Contact</summary><ContactBlock /></details></div>}
               {profile && <SearchProfileSummary profile={profile} />}
               <div className="notion-content"><NotionRenderer recordMap={translation.article.recordMap} manualAds={!isPage && !isAbout} /></div>
