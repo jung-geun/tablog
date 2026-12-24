@@ -22,6 +22,9 @@ export const extractToc = (recordMap: ExtendedRecordMap | null): TocEntry[] => {
 
 const RightRail = ({ recordMap, post }: Props) => {
   const [activeId, setActiveId] = useState("")
+  const [sectionsOpen, setSectionsOpen] = useState(true)
+  // On phones the outline sits above the article, so it starts collapsed.
+  useEffect(() => { if (window.matchMedia("(max-width: 960px)").matches) setSectionsOpen(false) }, [])
   const allPosts = usePostsQuery()
   const { isSecondaryOpen, readingMode, documentMode, scrollToHeading } = useWorkbench()
   const toc = useMemo(() => extractToc(recordMap), [recordMap])
@@ -44,11 +47,11 @@ const RightRail = ({ recordMap, post }: Props) => {
 
   if (!isSecondaryOpen || readingMode) return null
   return <Rail className="document-rail" aria-label="Document outline and series">
-    <details open className="section">
+    <details open={sectionsOpen} className="section">
       <summary>Outline <span>{toc.length}</span></summary>
       {toc.length ? toc.map(entry => <a key={entry.id} href={`#${entry.id}`} className={`toc-item level-${entry.level}${activeId === entry.id ? " active" : ""}`} aria-current={activeId === entry.id ? "location" : undefined} onClick={event => { event.preventDefault(); scrollToHeading(entry.id) }}>{entry.text}</a>) : <p className="empty">No section headings.</p>}
     </details>
-    {seriesEntries.length > 0 && <details open className="section"><summary>Series <span>{seriesEntries.length}</span></summary><Link href={`/series/${encodeURIComponent(seriesName!)}`} className="series-title">{seriesName}</Link>{seriesEntries.map((entry, index) => <Link href={`/${entry.slug}`} key={entry.slug} className={`series-entry${entry.slug === post.slug ? " current" : ""}`} aria-current={entry.slug === post.slug ? "page" : undefined}><span>{index + 1}.</span>{entry.title}</Link>)}</details>}
+    {seriesEntries.length > 0 && <details open={sectionsOpen} className="section"><summary>Series <span>{seriesEntries.length}</span></summary><Link href={`/series/${encodeURIComponent(seriesName!)}`} className="series-title">{seriesName}</Link>{seriesEntries.map((entry, index) => <Link href={`/${entry.slug}`} key={entry.slug} className={`series-entry${entry.slug === post.slug ? " current" : ""}`} aria-current={entry.slug === post.slug ? "page" : undefined}><span>{index + 1}.</span>{entry.title}</Link>)}</details>}
   </Rail>
 }
 
@@ -81,4 +84,5 @@ const Rail = styled.aside`
   a:focus-visible, summary:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.editor.accent}; outline-offset: -2px; }
   .empty { padding: 4px 14px; color: ${({ theme }) => theme.colors.editor.fg3}; }
   scrollbar-gutter: stable;
+  @media (max-width: 960px) { .section { padding-bottom: 0; } }
 `

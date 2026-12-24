@@ -846,9 +846,15 @@ export default function GraphScene(props: GraphSceneProps) {
       return dispose
     } catch (error) {
       dispose()
-      const message = error instanceof Error ? error.message : "WebGL initialization failed"
+      console.warn("[graph] WebGL unavailable", error)
       if (errorLayer) {
-        errorLayer.textContent = `The 3D graph could not start: ${message}. This view requires a browser with WebGL support.`
+        const notice = document.createElement("p")
+        notice.textContent = "이 브라우저에서는 3D 그래프를 표시할 수 없습니다(WebGL 필요)."
+        const fallback = document.createElement("a")
+        fallback.href = "/search"
+        fallback.textContent = "글 목록에서 찾아보기"
+        fallback.style.textDecoration = "underline"
+        errorLayer.replaceChildren(notice, fallback)
         errorLayer.style.display = "grid"
       }
       return dispose

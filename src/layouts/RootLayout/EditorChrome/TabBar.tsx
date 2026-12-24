@@ -103,6 +103,12 @@ const TabBar = () => {
             onDragStart={(event) => handleDragStart(event, tab.id)}
             onDragEnd={finishDrag}
             onDoubleClick={() => pinTab(tab.id)}
+            onMouseDown={(event) => { if (event.button === 1) event.preventDefault() }}
+            onAuxClick={(event) => {
+              if (event.button !== 1) return
+              event.preventDefault()
+              if (tab.closeable) closeTab(tab.id)
+            }}
             onContextMenu={(event) => {
               event.preventDefault()
               setMenu({ id: tab.id, x: Math.min(event.clientX, window.innerWidth - 224), y: Math.min(event.clientY, window.innerHeight - 250) })

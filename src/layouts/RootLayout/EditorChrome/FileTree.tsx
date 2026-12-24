@@ -203,9 +203,16 @@ const FileTree = () => {
       <SectionHeader label="Files" sectionKey="workspace" isExpanded={expanded.workspace} onToggle={() => toggleSection("workspace")} />
       {expanded.workspace && <div id="tree-section-workspace" className="workspace-files">
     <SectionHeader label="posts" sectionKey="posts" folder isExpanded={expanded.posts} onToggle={() => toggleSection("posts")} />
-    {expanded.posts && <div id="tree-section-posts" className="folder-contents">{[...recentPosts, ...openPosts].map(renderPost)}</div>}
+    {expanded.posts && <div id="tree-section-posts" className="folder-contents">{[...recentPosts, ...openPosts].map(renderPost)}{posts.length > recentPosts.length && <Link href="/search" prefetch={false} className="file-item all-posts"><WorkbenchIcon name="search" /><span className="file-name">All posts</span><span className="count">{posts.length}</span></Link>}</div>}
     <SectionHeader label="categories" sectionKey="categories" folder isExpanded={expanded.categories} onToggle={() => toggleSection("categories")} />
-    {expanded.categories && <div id="tree-section-categories" className="folder-contents">{categoryEntries.map(([name, count]) => <Link key={name} href={`/categories/${encodeURIComponent(name)}`} className="file-item"><FileIcon name={name} folder /><span className="file-name">{name}</span><span className="count">{count}</span></Link>)}</div>}
+    {expanded.categories && <div id="tree-section-categories" className="folder-contents">{categoryEntries.map(([name, count]) => {
+      const key = `category:${name}`
+      const panelId = `category-${encodeURIComponent(name)}`
+      return <div key={name} className="series-folder">
+        <button type="button" className="series-toggle" aria-expanded={!!expanded[key]} aria-controls={panelId} onClick={() => toggleSection(key)}><WorkbenchIcon name={expanded[key] ? "chevron-down" : "chevron-right"} /><FileIcon name={name} folder expanded={!!expanded[key]} /><span className="file-name">{name}</span><span className="count">{count}</span></button>
+        {expanded[key] && <div id={panelId} className="series-members"><Link href={`/categories/${encodeURIComponent(name)}`} prefetch={false} className="file-item"><WorkbenchIcon name="book" /><span className="file-name">Category overview</span></Link>{posts.filter((post) => post.category?.includes(name)).map(renderPost)}</div>}
+      </div>
+    })}</div>}
     {Object.keys(series).length > 0 && <>
       <SectionHeader label="series" sectionKey="series" folder isExpanded={expanded.series} onToggle={() => toggleSection("series")} />
       {expanded.series && <div id="tree-section-series" className="folder-contents">{Object.entries(series).map(([name, count]) => {
