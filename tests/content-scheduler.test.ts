@@ -44,6 +44,32 @@ describe("content reconciliation scheduler", () => {
     expect(() => parseContentReconcileIntervalMinutes("10081")).toThrow(/integer from 0 to 10080/)
   })
 
+  it.each([
+    ["succeeds", () => Promise.resolve(new Response("{}"))],
+    ["fails", () => Promise.reject(new Error("offline"))],
+  ])("refreshes changed pages first and still runs maintenance when that %s", async (_label, reply) => {
+    const originalFetch = global.fetch
+    const originalSecret = process.env.REVALIDATE_SECRET
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+    process.env.REVALIDATE_SECRET = "test-token"
+    const fetchMock = jest.fn(reply)
+    global.fetch = fetchMock as unknown as typeof fetch
+    try {
+      stopScheduler = startContentReconciliationScheduler(1)
+      await jest.advanceTimersByTimeAsync(60_000)
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/api\/revalidate$/),
+        expect.objectContaining({ method: "POST" })
+      )
+      expect(reconcile).toHaveBeenCalledWith({ deferPathRevalidation: true })
+    } finally {
+      global.fetch = originalFetch
+      if (originalSecret === undefined) delete process.env.REVALIDATE_SECRET
+      else process.env.REVALIDATE_SECRET = originalSecret
+      warn.mockRestore()
+    }
+  })
+
   it("runs reconciliation on cadence without ISR callback", async () => {
     stopScheduler = startContentReconciliationScheduler(1)
 

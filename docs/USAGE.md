@@ -280,7 +280,7 @@ NEXT_PUBLIC_GOOGLE_ADSENSE_DISABLE=false
 | `CACHE_NAMESPACE` | `monolog` | Redis 키 prefix. 동일 Redis를 staging·preview 등 여러 배포가 공유할 때 충돌 방지 |
 | `GRAPH_BUILD_TIMEOUT_MS` | `120000` | Notion graph complete-build 시간 제한(ms). 제한을 넘긴 partial graph는 Qdrant snapshot으로 저장하지 않음. 최대 `300000` |
 | `REVALIDATE_HOURS` | `6` | 소스 빌드 시 적용하는 ISR 재생성 주기(양의 정수 시간); 백그라운드 콘텐츠 대조 주기와 별개 |
-| `CONTENT_RECONCILE_INTERVAL_MINUTES` | Docker Compose `10080`; 그 외 미설정 | 프로덕션 Node.js 서버에서 Notion 콘텐츠를 대조하는 간격(분). 기본 7일. `0`이면 비활성화하며 `0`–`10080` 정수만 허용합니다 |
+| `CONTENT_RECONCILE_INTERVAL_MINUTES` | Docker Compose `15`; 그 외 미설정 | 프로덕션 Node.js 서버에서 Notion 콘텐츠를 대조하는 간격(분). 기본 15분. `0`이면 비활성화하며 `0`–`10080` 정수만 허용합니다 |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | 사이트 canonical·sitemap·RSS·IndexNow와 요청 origin 검증에 사용. 공개 배포에는 본인의 실제 주소를 **빌드 전에** 설정 |
 | `TRUSTED_PROXY_HOPS` | `0` | 기본값은 전달된 IP 헤더를 무시. 프록시 인증키 검증을 통과한 요청에서만 지정한 홉 수를 신뢰 |
 | `TRUSTED_PROXY_SECRET` | — | 프록시 신뢰를 켤 때만 필요. 프록시가 `X-Monolog-Proxy-Secret`을 강한 공유키로 덮어써야 하며 기본 배포에는 필요 없음 |
@@ -303,10 +303,10 @@ NEXT_PUBLIC_GOOGLE_ADSENSE_DISABLE=false
 
 ### 콘텐츠 자동 동기화 (Docker Compose)
 
-프로덕션 Node.js 서버는 `CONTENT_RECONCILE_INTERVAL_MINUTES` 간격으로 Notion 콘텐츠를 대조하고 임베딩·그래프 유지보수·알림을 처리합니다. Docker Compose 기본값은 7일(`10080`분)이며 `.env`에서 조정할 수 있습니다. `0`은 비활성화입니다. 컨테이너가 실행 중일 때만 동작합니다.
+프로덕션 Node.js 서버는 `CONTENT_RECONCILE_INTERVAL_MINUTES` 간격으로 Notion 콘텐츠를 대조하고 임베딩·그래프 유지보수·알림을 처리합니다. Docker Compose 기본값은 15분이며 `.env`에서 조정할 수 있습니다. `0`은 비활성화입니다. 컨테이너가 실행 중일 때만 동작합니다.
 
 ```env
-CONTENT_RECONCILE_INTERVAL_MINUTES=10080
+CONTENT_RECONCILE_INTERVAL_MINUTES=15
 ```
 
 이 스케줄러는 앱 프로세스 안에서 실행되며 외부 요청이나 GitHub token이 필요하지 않습니다. 기존 `reconcile-content-host.sh` cron을 등록했다면 제거하세요. 서버리스나 scale-to-zero 배포에서는 지속 실행이 보장되지 않습니다.
@@ -335,6 +335,7 @@ docker compose logs blog
 | `GET /.well-known/security.txt` | 없음 | RFC 9116 취약점 제보 연락처·만료일·언어·canonical (`text/plain; charset=utf-8`) |
 | `GET /security.txt` | 없음 | 표준 `/.well-known/security.txt` 경로로 308 리다이렉트 |
 | `GET /{slug}.md` | — | 글의 Markdown 대체 표현 (`<link rel="alternate" type="text/markdown">`) |
+| `GET /{slug}` + `Accept: text/markdown` | — | 같은 주소에서 Markdown 표현으로 응답 (`text/html`이 앞에 있으면 HTML) |
 | `GET /{INDEXNOW_KEY}.txt` | — | IndexNow 키 검증 파일 |
 | `GET /api/similar?postId=<id-or-slug>&limit=5` | 없음 | 현재 문서 버전의 영속 EmbeddingGemma 벡터로 유사 글 반환. 벡터가 아직 없으면 `202` |
 | `GET /api/graph/search?q=<query>` | 없음 | 공식 SearchQuery prompt로 현재 문서 버전의 공개 글 검색. IP당 분당 6회·웹 프로세스당 동시 1개, 초과는 `429`와 `Retry-After`. 미설정·유지보수 중·서비스 장애는 `503`, 빈 검색어·8000자 초과는 `400` |
@@ -403,7 +404,7 @@ COMPOSE_FILE=/Users/katherine/tablog/migration/desktop-snapshot-20261104/desktop
 IMAGE_AUTO_UPDATE_ENABLED=true
 BLOG_IMAGE=ghcr.io/jung-geun/tablog:main
 EMBEDDING_IMAGE=ghcr.io/jung-geun/tablog-embedding:main
-CONTENT_RECONCILE_INTERVAL_MINUTES=10080
+CONTENT_RECONCILE_INTERVAL_MINUTES=15
 IMAGE_UPDATE_WAIT_SECONDS=3600
 ```
 
@@ -417,7 +418,7 @@ IMAGE_UPDATE_WAIT_SECONDS=3600
 
 Poller는 Docker daemon과 같은 Linux 아키텍처의 이미지를 확인하고, public Actions API의 성공한 `Docker Build and Push` 실행을 조회합니다. 이 검증은 provenance attestation 자체를 검증하지 않습니다. `/health` 실패 시 이전 실행 blog image ID로 rollback하고 실패한 동일 image는 새 게시 전까지 재시도하지 않습니다. 상태는 `log show --last 7d --style compact --predicate 'eventMessage CONTAINS "tablog-image-update"'`와 `docker compose logs blog`에서 확인합니다. `IMAGE_AUTO_UPDATE_ENABLED=false`와 crontab 항목 제거로 중지할 수 있습니다.
 
-blog 내부 스케줄러도 7일마다 Notion 콘텐츠를 대조합니다. 컨테이너 재생성 시 `/api/init`이 즉시 초기 동기화를 수행합니다. Pages Router ISR 페이지는 `REVALIDATE_HOURS` 만료 후 방문 시 갱신됩니다. 현재 host의 GHCR package가 공개이므로 pull에 registry key가 필요하지 않습니다.
+blog 내부 스케줄러는 `CONTENT_RECONCILE_INTERVAL_MINUTES`(기본 15분)마다 Notion 콘텐츠를 대조하고 바뀐 페이지를 바로 갱신합니다. 컨테이너 재생성 시 `/api/init`이 즉시 초기 동기화를 수행합니다. Pages Router ISR 페이지는 `REVALIDATE_HOURS` 만료 후 방문 시 갱신됩니다. 현재 host의 GHCR package가 공개이므로 pull에 registry key가 필요하지 않습니다.
 
 
 ### 기존 운영 GHCR 이미지 사용 (선택)
