@@ -39,6 +39,7 @@ const mockNotion = {
     query: jest.fn(),
     retrieve: jest.fn().mockResolvedValue(null),
   },
+  views: { list: jest.fn(), retrieve: jest.fn() },
 }
 
 beforeEach(() => {
@@ -46,6 +47,47 @@ beforeEach(() => {
   ;(getOfficialNotionClient as jest.Mock).mockReturnValue(mockNotion)
   mockNotion.databases.retrieve.mockResolvedValue(defaultDbMeta)
   mockNotion.dataSources.retrieve.mockResolvedValue(null)
+  mockNotion.views.list.mockReset().mockResolvedValue({ results: [] })
+  mockNotion.views.retrieve.mockReset()
+})
+
+describe("getDatabase publication boundaries", () => {
+  const row = (id: string, properties: Record<string, unknown>) => ({ id, last_edited_time: "", properties })
+  const title = (text: string) => ({ type: "title", title: [{ plain_text: text }] })
+
+  afterEach(() => { delete process.env.NOTION_DATASOURCE_ID })
+
+  it("queries with the view's filter and sorts, and drops hidden property values", async () => {
+    const filter = { property: "Show", checkbox: { equals: true } }
+    const sorts = [{ property: "Name", direction: "ascending" }]
+    mockNotion.views.list.mockResolvedValue({ results: [{ id: "v1" }, { id: "v2" }] })
+    mockNotion.views.retrieve.mockImplementation(async ({ view_id }: { view_id: string }) => view_id === "v1"
+      ? { type: "table", filter, sorts, configuration: { properties: [
+          { property_id: "Name", property_name: "Name", visible: true },
+          { property_id: "Memo", property_name: "Memo", visible: false },
+        ] } }
+      : { type: "list", filter: null })
+    mockNotion.dataSources.query.mockResolvedValue({ results: [
+      row("r1", { Name: title("A"), Memo: { type: "rich_text", rich_text: [{ plain_text: "secret" }] } }),
+    ] })
+    const db = await getDatabase("id")
+    expect(mockNotion.dataSources.query).toHaveBeenCalledWith(expect.objectContaining({ filter, sorts }))
+    expect(db!.rows[0].values).toEqual({ Name: "A" })
+    expect(db!.views!.map(view => view.id)).toEqual(["v1"])
+  })
+
+  it("shows no rows when the view, and therefore its filter, cannot be read", async () => {
+    jest.spyOn(console, "error").mockImplementationOnce(() => undefined)
+    mockNotion.views.list.mockRejectedValue(new Error("rate limited"))
+    expect(await getDatabase("id")).toBeNull()
+    expect(mockNotion.dataSources.query).not.toHaveBeenCalled()
+  })
+
+  it("never lists drafts from the blog's own data source", async () => {
+    process.env.NOTION_DATASOURCE_ID = "ds1"
+    mockNotion.dataSources.query.mockResolvedValue({ results: [row("draft", { Name: title("Draft") })] })
+    expect((await getDatabase("id"))!.rows).toHaveLength(0)
+  })
 })
 
 describe("getDatabase", () => {

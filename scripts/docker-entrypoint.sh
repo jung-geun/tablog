@@ -57,8 +57,9 @@ else
     INIT_URL="http://localhost:3000/api/init"
 
     # Retry init call a few times
-    INIT_RETRIES=3
+    INIT_RETRIES=6
     INIT_COUNT=0
+    INIT_DELAY=5
 
     while [ $INIT_COUNT -lt $INIT_RETRIES ]; do
       if ! INIT_RESPONSE=$(curl -s --connect-timeout 2 --max-time 900 -w "\n%{http_code}" \
@@ -78,7 +79,8 @@ else
         INIT_COUNT=$((INIT_COUNT + 1))
         echo "⚠️ Init attempt $INIT_COUNT failed (HTTP $HTTP_CODE)"
         if [ $INIT_COUNT -lt $INIT_RETRIES ]; then
-          sleep 2
+          sleep "$INIT_DELAY"
+          INIT_DELAY=$((INIT_DELAY * 2))
         fi
       fi
     done

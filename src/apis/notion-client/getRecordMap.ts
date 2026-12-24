@@ -863,8 +863,9 @@ async function processBlock(block: any, parentId: string, pageId: string, notion
     blockValue.format = format
   }
 
-  // Fetch children if has_children is true
-  if (block.has_children) {
+  // Fetch children if has_children is true. A child page is only shown as a card,
+  // so its body must never be serialized into the public parent page.
+  if (block.has_children && block.type !== 'child_page') {
     const childIds = await fetchChildBlocks(block.id, pageId, notion, recordMap, allPosts)
     if (childIds.length > 0) {
       blockValue.content = childIds

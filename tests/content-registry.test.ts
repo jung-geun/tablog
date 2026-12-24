@@ -9,10 +9,10 @@ import type { ContentState } from "src/libs/content/types"
 import type * as ContentEngine from "src/libs/content"
 import type * as ContentSelectors from "src/libs/content/registry"
 
-jest.mock("src/libs/content/storage", () => ({
-  readStoredContent: jest.fn(),
-  withContentLock: jest.fn(),
-}))
+jest.mock("src/libs/content/storage", () => {
+  const readStoredContent = jest.fn()
+  return { readStoredContent, readCachedContent: readStoredContent, withContentLock: jest.fn() }
+})
 jest.mock("src/libs/content/source", () => ({
   listContentMetadata: jest.fn(),
   retrieveContentMetadata: jest.fn(),

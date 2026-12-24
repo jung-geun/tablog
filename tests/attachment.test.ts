@@ -15,7 +15,10 @@ jest.mock("src/apis/notion-client/notionClient", () => ({
     blocks: { retrieve: retrieveBlock, children: { list: listChildren } },
   }),
 }))
-jest.mock("src/libs/content/storage", () => ({ readStoredContent: jest.fn() }))
+jest.mock("src/libs/content/storage", () => {
+  const readStoredContent = jest.fn()
+  return { readStoredContent, readCachedContent: readStoredContent }
+})
 jest.mock("src/libs/cache", () => ({
   keys: { recordMap: (id: string, edited: string) => `${id}:${edited}` },
   cacheStore: { get: jest.fn(async () => cached), set: jest.fn(async (_key: string, value: ExtendedRecordMap) => { cached = value }) },
