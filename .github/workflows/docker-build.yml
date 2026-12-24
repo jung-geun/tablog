@@ -35,7 +35,14 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  verify:
+    if: github.event_name != 'workflow_dispatch' || inputs.operation == 'build-and-push'
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
   build-and-push:
+    needs: verify
     if: github.event_name != 'workflow_dispatch' || inputs.operation == 'build-and-push'
     runs-on: ${{ matrix.runner }}
     strategy:

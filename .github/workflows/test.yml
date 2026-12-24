@@ -1,8 +1,10 @@
 name: Test Suite
 
 on:
+  # main is tested by docker-build.yml, which calls this workflow before publishing.
+  workflow_call:
   push:
-    branches: [ main, dev ]
+    branches: [ dev ]
   pull_request:
     branches: [ main, dev ]
   workflow_dispatch:
@@ -47,11 +49,9 @@ jobs:
 
       - name: Run ESLint
         run: yarn lint
-        continue-on-error: true
 
       - name: Run TypeScript type checking
         run: yarn type-check
-        continue-on-error: true
 
       - name: Run Jest tests
         run: yarn test
