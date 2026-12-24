@@ -225,12 +225,12 @@ const Controls = styled.section`
   .translation-languages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
   label { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
   input { box-sizing: border-box; width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid ${({ theme }) => theme.colors.editor.line}; border-radius: 3px; background: ${({ theme }) => theme.colors.editor.bg}; color: inherit; font: inherit; }
-  label span, .translation-error { color: ${({ theme }) => theme.colors.editor.accent}; }
+  label span, .translation-error { color: ${({ theme }) => theme.colors.editor.accent3}; }
   .language-help, .translation-note { color: ${({ theme }) => theme.colors.editor.fg3}; }
   .translation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .translation-actions button { min-height: 36px; padding: 6px 10px; border-radius: 3px; }
-  .translation-actions .translate-action { background: ${({ theme }) => theme.colors.editor.accent}; color: ${({ theme }) => theme.colors.editor.bg}; }
-  .translation-actions .translate-action:hover:not(:disabled) { filter: brightness(1.12); background: ${({ theme }) => theme.colors.editor.accent}; }
+  .translation-actions .translate-action { background: ${({ theme }) => theme.colors.editor.accent3}; color: ${({ theme }) => theme.colors.editor.bg}; }
+  .translation-actions .translate-action:hover:not(:disabled) { filter: brightness(1.12); background: ${({ theme }) => theme.colors.editor.accent3}; }
   .panel-status { margin-top: 10px; }
   progress { display: block; width: 100%; height: 7px; accent-color: ${({ theme }) => theme.colors.editor.accent}; }
   .translation-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

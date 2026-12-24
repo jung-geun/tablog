@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback, type KeyboardEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/compat/router"
 import styled from "@emotion/styled"
@@ -95,7 +95,7 @@ const PreviewCard = styled.div`
   }
   .preview-meta {
     font-size: 11px;
-    color: ${({ theme }) => theme.colors.editor.accent};
+    color: ${({ theme }) => theme.colors.editor.accent3};
     margin-bottom: 2px;
   }
   .preview-date {
@@ -149,6 +149,9 @@ const PostTreeItem = ({ post, isActive, href }: TreeItemProps) => {
 
 const SectionHeader = ({ label, sectionKey, isExpanded, onToggle, folder = false }: { label: string; sectionKey: string; isExpanded: boolean; onToggle: () => void; folder?: boolean }) => <button type="button" className="section-header" onClick={onToggle} aria-expanded={isExpanded} aria-controls={`tree-section-${sectionKey}`}><WorkbenchIcon name={isExpanded ? "chevron-down" : "chevron-right"} />{folder && <FileIcon name={label} folder expanded={isExpanded} />}<span>{label}</span></button>
 
+const treeRows = (root: HTMLElement | null) =>
+  Array.from(root?.querySelectorAll<HTMLElement>(".section-header, .series-toggle, .file-item") ?? [])
+
 const FileTree = () => {
   const router = useRouter()
   const posts = usePostsQuery()
@@ -167,6 +170,44 @@ const FileTree = () => {
     if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top
     else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom
   }, [activeTabId, expanded.openEditors])
+  // The file list is one Tab stop; arrow keys move inside it as in VS Code.
+  const filesRef = useRef<HTMLDivElement>(null)
+  const lastFocusedRow = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const rows = treeRows(filesRef.current)
+    const last = lastFocusedRow.current
+    const stop = last && rows.includes(last) ? last : rows.find((row) => row.getAttribute("aria-current") === "page") ?? rows[0]
+    for (const row of rows) row.tabIndex = row === stop ? 0 : -1
+  })
+  const focusRow = (row: HTMLElement | undefined) => {
+    if (!row) return
+    for (const other of treeRows(filesRef.current)) other.tabIndex = other === row ? 0 : -1
+    lastFocusedRow.current = row
+    if (document.activeElement !== row) row.focus()
+  }
+  const handleTreeKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const rows = treeRows(filesRef.current)
+    const index = rows.findIndex((row) => row === event.target)
+    if (index < 0) return
+    const row = rows[index]
+    const isExpanded = row.getAttribute("aria-expanded")
+    if (event.key === "ArrowDown") focusRow(rows[index + 1])
+    else if (event.key === "ArrowUp") focusRow(rows[index - 1])
+    else if (event.key === "Home") focusRow(rows[0])
+    else if (event.key === "End") focusRow(rows[rows.length - 1])
+    else if (event.key === "ArrowRight") {
+      if (isExpanded === "false") row.click()
+      else if (isExpanded === "true") focusRow(rows[index + 1])
+    } else if (event.key === "ArrowLeft") {
+      if (isExpanded === "true") row.click()
+      else {
+        const group = row.closest(".series-members, .folder-contents")
+        focusRow(rows.find((candidate) => group && candidate.getAttribute("aria-controls") === group.id))
+      }
+    } else return
+    event.preventDefault()
+  }
   const recentPosts = posts.slice(0, RECENT_POST_LIMIT)
   const openSlugs = new Set<string>()
   for (const tab of tabs) {
@@ -201,7 +242,8 @@ const FileTree = () => {
     </section>
     <section aria-label="Workspace files" className="explorer-pane">
       <SectionHeader label="Files" sectionKey="workspace" isExpanded={expanded.workspace} onToggle={() => toggleSection("workspace")} />
-      {expanded.workspace && <div id="tree-section-workspace" className="workspace-files">
+      {expanded.workspace && <div id="tree-section-workspace" className="workspace-files" ref={filesRef} onKeyDown={handleTreeKeyDown}
+        onFocus={(event) => { const row = treeRows(filesRef.current).find((candidate) => candidate === event.target); if (row) focusRow(row) }}>
     <SectionHeader label="posts" sectionKey="posts" folder isExpanded={expanded.posts} onToggle={() => toggleSection("posts")} />
     {expanded.posts && <div id="tree-section-posts" className="folder-contents">{[...recentPosts, ...openPosts].map(renderPost)}{posts.length > recentPosts.length && <Link href="/search" prefetch={false} className="file-item all-posts"><WorkbenchIcon name="search" /><span className="file-name">All posts</span><span className="count">{posts.length}</span></Link>}</div>}
     <SectionHeader label="categories" sectionKey="categories" folder isExpanded={expanded.categories} onToggle={() => toggleSection("categories")} />
@@ -252,6 +294,8 @@ const StyledWrapper = styled.nav`
   .section-header { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 28px; padding: 3px 8px; font-weight: 600; text-align: left; }
   .file-item, .series-toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 12px 5px 32px; min-height: 28px; color: inherit; text-decoration: none; white-space: nowrap; overflow: hidden; text-align: left; }
   .file-name { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  /* Keep a row reached with ArrowUp clear of the sticky heading. */
+  .section-header, .series-toggle, .file-item { scroll-margin-top: 44px; }
   svg, img { flex-shrink: 0; }
   .file-item:hover, button:hover, .active { background: ${({ theme }) => theme.colors.editor.bg3}; color: ${({ theme }) => theme.colors.editor.fg}; }
   .active { box-shadow: inset 2px 0 ${({ theme }) => theme.colors.editor.accent}; }

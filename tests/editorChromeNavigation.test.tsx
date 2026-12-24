@@ -297,6 +297,34 @@ describe("editor chrome navigation", () => {
     expect(currentPostEntries()).toEqual(["/p02"])
   })
 
+  it("moves through the file tree with arrow keys from a single Tab stop", () => {
+    render()
+    const tree = container.querySelector<HTMLElement>("#tree-section-workspace")!
+    const press = (key: string) => act(() => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    })
+    const folder = (id: string) => tree.querySelector<HTMLButtonElement>(`[aria-controls="${id}"]`)!
+    const posts = folder("tree-section-posts")
+    if (posts.getAttribute("aria-expanded") === "false") act(() => posts.click())
+    act(() => posts.focus())
+    expect(tree.querySelectorAll('[tabindex="0"]')).toHaveLength(1)
+
+    press("ArrowRight")
+    expect(document.activeElement?.getAttribute("href")).toBe("/p01")
+    press("ArrowDown")
+    expect(document.activeElement?.getAttribute("href")).toBe("/p02")
+    expect(Array.from(tree.querySelectorAll('[tabindex="0"]'))).toEqual([document.activeElement])
+    press("ArrowLeft")
+    expect(document.activeElement).toBe(posts)
+    press("ArrowLeft")
+    expect(posts.getAttribute("aria-expanded")).toBe("false")
+    press("ArrowDown")
+    expect(document.activeElement).toBe(folder("tree-section-categories"))
+    press("Home")
+    expect(document.activeElement).toBe(posts)
+    expect(mockRouter.push).not.toHaveBeenCalled()
+  })
+
   it("closes inactive and active documents from Open editors without activating the closed row", () => {
     navigate("/p01", "p01.md")
     navigate("/p02", "p02.md")

@@ -75,10 +75,10 @@ const StyledWrapper = styled.nav`
     color: ${({ theme }) => theme.colors.editor.fg3};
     margin-bottom: 12px;
 
-    .icon { color: ${({ theme }) => theme.colors.editor.accent}; }
+    .icon { color: ${({ theme }) => theme.colors.editor.accent3}; }
 
     .series-name {
-      color: ${({ theme }) => theme.colors.editor.accent};
+      color: ${({ theme }) => theme.colors.editor.accent3};
       text-decoration: none;
       font-weight: 500;
       &:hover { opacity: 0.8; }

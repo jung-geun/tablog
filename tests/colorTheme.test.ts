@@ -53,6 +53,22 @@ describe("authentic named color themes", () => {
     expect(getColorThemeCSS("system")).toContain("@media(prefers-color-scheme:light)")
   })
 
+  it.each(colorThemes)("keeps accent text readable on every surface in $label", ({ editor }) => {
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255)
+        .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contrast = (a: string, b: string) => {
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return (light + 0.05) / (dark + 0.05)
+    }
+    for (const surface of [editor.bg, editor.bg2, editor.bg3]) {
+      expect(contrast(editor.accent3, surface)).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(contrast(editor.fg2, editor.accentSoft)).toBeGreaterThanOrEqual(4.5)
+  })
+
   it.each(colorThemes)("keeps all activity intensities distinct from empty cells in $label", (theme) => {
     const style = document.createElement("style")
     style.textContent = getColorThemeCSS(theme.id)

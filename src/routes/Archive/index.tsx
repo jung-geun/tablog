@@ -178,7 +178,7 @@ const StyledWrapper = styled.div`
 
     &::before {
       content: "# ";
-      color: ${({ theme }) => theme.colors.editor.accent};
+      color: ${({ theme }) => theme.colors.editor.accent3};
       font-weight: 400;
     }
   }
@@ -213,15 +213,15 @@ const StyledWrapper = styled.div`
       .count { color: ${({ theme }) => theme.colors.editor.fg3}; }
 
       &.active {
-        background: ${({ theme }) => theme.colors.editor.accent};
-        color: #fff;
+        background: ${({ theme }) => theme.colors.editor.accent3};
+        color: ${({ theme }) => theme.colors.editor.bg};
         border-color: ${({ theme }) => theme.colors.editor.accent};
-        .count { color: rgba(255,255,255,0.8); }
+        .count { color: inherit; }
       }
 
       &:hover:not(.active) {
         border-color: ${({ theme }) => theme.colors.editor.accent};
-        color: ${({ theme }) => theme.colors.editor.accent};
+        color: ${({ theme }) => theme.colors.editor.accent3};
       }
     }
   }

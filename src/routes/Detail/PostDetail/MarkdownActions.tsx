@@ -181,7 +181,7 @@ const Controls = styled.div`
     cursor: pointer;
     list-style: none;
 
-    &:hover { color: ${({ theme }) => theme.colors.editor.accent}; }
+    &:hover { color: ${({ theme }) => theme.colors.editor.accent3}; }
     &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.editor.accent}; outline-offset: 2px; }
   }
 
@@ -216,7 +216,7 @@ const Controls = styled.div`
       color: inherit;
       text-decoration: none;
       border-radius: 3px;
-      &:hover { color: ${({ theme }) => theme.colors.editor.accent}; }
+      &:hover { color: ${({ theme }) => theme.colors.editor.accent3}; }
       &:focus-visible { outline: 2px solid ${({ theme }) => theme.colors.editor.accent}; outline-offset: -2px; }
     }
   }

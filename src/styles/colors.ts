@@ -72,6 +72,8 @@ export interface ColorTheme {
   syntax: SyntaxColors
 }
 
+// accent is for borders, focus rings and fills; text uses accent3, which keeps
+// at least 4.5:1 on every surface (Dark Modern's accent does not).
 export const colorThemes: readonly ColorTheme[] = [
   {
     id: "one-dark-pro-mix", label: "One Dark Pro Mix", scheme: "dark",
@@ -159,7 +161,7 @@ const declarations = (theme: ColorTheme) => {
   const roles = {
     ink: e.fg, chrome: e.bg2, card: e.bg, elevated: e.bg3, sunken: e.gutter,
     hairline: e.line2, mute: e.fg3, soft: e.fg4, strong: e.fg2,
-    signal: e.accent, "signal-50": e.accentSoft, "signal-200": e.accent3, "signal-900": e.fg2,
+    signal: e.accent3, "signal-50": e.accentSoft, "signal-200": e.accent3, "signal-900": e.fg2,
     cs: syntax.className, "cs-50": e.bg3, "cs-200": syntax.className, "cs-900": e.fg,
     paper: syntax.function, "paper-50": e.bg3, "paper-200": syntax.function, "paper-900": e.fg,
     research: syntax.keyword, "research-50": e.bg3, "research-200": syntax.keyword, "research-900": e.fg,

@@ -361,7 +361,7 @@ const StyledWrapper = styled.div`
 
   .status { margin: auto; max-width: 480px; padding: 24px; line-height: 1.7; font-size: 13px; color: ${({ theme }) => theme.colors.editor.fg2}; }
   .status h1 { font-size: 20px; color: ${({ theme }) => theme.colors.editor.fg}; margin: 12px 0; }
-  .status a { display: inline-flex; align-items: center; gap: 5px; color: ${({ theme }) => theme.colors.editor.accent}; text-decoration: none; }
+  .status a { display: inline-flex; align-items: center; gap: 5px; color: ${({ theme }) => theme.colors.editor.accent3}; text-decoration: none; }
   .editor-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
   .editor-heading h1 { margin: 0; font-size: 16px; font-weight: 500; }
   .editor-heading > span { font-size: 11px; color: ${({ theme }) => theme.colors.editor.fg3}; margin-left: auto; }
@@ -468,7 +468,7 @@ const StyledWrapper = styled.div`
     align-items: center;
     gap: 6px;
     font-size: 11px;
-    color: ${({ theme }) => theme.colors.editor.accent};
+    color: ${({ theme }) => theme.colors.editor.accent3};
     text-decoration: none;
     margin-bottom: 10px;
     &:hover { opacity: 0.8; }
@@ -488,7 +488,7 @@ const StyledWrapper = styled.div`
     color: ${({ theme }) => theme.colors.editor.accent3};
     text-decoration: none;
     padding: 2px 0;
-    &:hover { color: ${({ theme }) => theme.colors.editor.accent}; }
+    &:hover { color: ${({ theme }) => theme.colors.editor.accent3}; }
   }
 
   .legend {

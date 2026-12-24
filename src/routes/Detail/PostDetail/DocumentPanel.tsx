@@ -61,7 +61,7 @@ const Panel = styled.section`
   h2 { font-size: 12px; font-weight: 600; margin: 0 0 8px; color: ${({ theme }) => theme.colors.editor.fg}; }
   .hint, .empty { color: ${({ theme }) => theme.colors.editor.fg3}; font-size: 11px; line-height: 1.6; margin: 0 0 12px; }
   .reference-link { display: block; padding: 6px 0; color: ${({ theme }) => theme.colors.editor.fg2}; text-decoration: none; line-height: 1.6; }
-  .reference-link:hover { color: ${({ theme }) => theme.colors.editor.accent}; }
+  .reference-link:hover { color: ${({ theme }) => theme.colors.editor.accent3}; }
   .reference-link span { display: block; font-size: 10px; color: ${({ theme }) => theme.colors.editor.fg3}; }
   details { margin-top: 12px; }
   summary { cursor: pointer; font-size: 11px; color: ${({ theme }) => theme.colors.editor.fg2}; margin-bottom: 8px; }

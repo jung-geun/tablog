@@ -76,7 +76,7 @@ const Rail = styled.aside`
   .toc-item.level-3 { padding-left: 32px; }
   .toc-item.level-4 { padding-left: 42px; }
   .toc-item.active { color: ${({ theme }) => theme.colors.editor.fg}; border-color: ${({ theme }) => theme.colors.editor.accent}; background: ${({ theme }) => theme.colors.editor.line}; }
-  .series-title { display: block; margin: 4px 14px 8px; color: ${({ theme }) => theme.colors.editor.accent}; }
+  .series-title { display: block; margin: 4px 14px 8px; color: ${({ theme }) => theme.colors.editor.accent3}; }
   .series-entry { display: flex; gap: 6px; padding: 5px 14px; line-height: 1.5; }
   .series-entry span { color: ${({ theme }) => theme.colors.editor.fg3}; font-variant-numeric: tabular-nums; }
   .series-entry.current { color: ${({ theme }) => theme.colors.editor.fg}; background: ${({ theme }) => theme.colors.editor.line}; }

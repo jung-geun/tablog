@@ -102,7 +102,7 @@ const Source = styled.section`
   .source-caption { position: sticky; top: 0; z-index: 1; display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: ${({ theme }) => theme.colors.editor.bg2}; border-bottom: 1px solid ${({ theme }) => theme.colors.editor.line}; font-size: 11px; }
   .source-caption span { color: ${({ theme }) => theme.colors.editor.fg3}; }
   .source-state { padding: 20px; font-size: 13px; line-height: 1.7; }
-  button, a { color: ${({ theme }) => theme.colors.editor.accent}; }
+  button, a { color: ${({ theme }) => theme.colors.editor.accent3}; }
   button { padding: 4px 8px; border: 1px solid ${({ theme }) => theme.colors.editor.line}; cursor: pointer; background: none; }
   pre { margin: 0; padding: 16px 0; overflow: auto; background: ${({ theme }) => theme.colors.editor.bg}; color: ${({ theme }) => theme.colors.editor.fg}; font-size: 12px; line-height: 1.8; tab-size: 2; }
   code { display: block; min-width: max-content; font: inherit; text-shadow: none; }

@@ -31,7 +31,7 @@ const PostWorkspace = styled.div`
   /* The pane, not an unbounded nested pre, owns both source scroll axes. */
   .document-source pre { overflow: visible; min-width: 100%; width: max-content; }
   .split-selection-match { background-color: color-mix(in srgb, ${({ theme }) => theme.colors.editor.accent} 14%, transparent); box-shadow: inset 3px 0 ${({ theme }) => theme.colors.editor.accent}; }
-  ::highlight(split-selection) { background-color: ${({ theme }) => theme.colors.editor.accent}; color: ${({ theme }) => theme.colors.editor.bg}; }
+  ::highlight(split-selection) { background-color: ${({ theme }) => theme.colors.editor.accent3}; color: ${({ theme }) => theme.colors.editor.bg}; }
   .document-panes--source .document-source { border-left: 0; }
   .split-options { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 6px 16px; border-bottom: 1px solid ${({ theme }) => theme.colors.editor.line}; color: ${({ theme }) => theme.colors.editor.fg3}; font-size: 10px; }
   .split-options label { display: inline-flex; align-items: center; gap: 6px; }
@@ -46,14 +46,14 @@ const PostWorkspace = styled.div`
   .notion-content { font-size: 16px; line-height: 1.85; }
   .notion-content .notion-page { padding: 0 !important; width: 100%; }
   .notion-content :is(h2, h3, h4, h5) { scroll-margin-top: 72px; }
-  .notion-content code:not(pre code), .notion-content .notion-inline-code { background: ${({ theme }) => theme.colors.editor.bg2}; color: ${({ theme }) => theme.colors.editor.accent}; border-radius: 3px; padding: 2px 5px; font-family: var(--font-mono, monospace); }
+  .notion-content code:not(pre code), .notion-content .notion-inline-code { background: ${({ theme }) => theme.colors.editor.bg2}; color: ${({ theme }) => theme.colors.editor.accent3}; border-radius: 3px; padding: 2px 5px; font-family: var(--font-mono, monospace); }
   .about-sections { margin-bottom: 24px; }
   .about-sections > details { border-bottom: 1px solid ${({ theme }) => theme.colors.editor.line}; padding: 12px 0; }
   .about-sections > details > summary { cursor: pointer; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
   .profile-bio { font-size: 14px; color: ${({ theme }) => theme.colors.editor.fg2}; margin-bottom: 20px; }
   .document-context-links { display: flex; flex-wrap: wrap; gap: 16px; margin: 28px 0; padding-top: 16px; border-top: 1px solid ${({ theme }) => theme.colors.editor.line}; }
   .document-context-links button { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font-size: 12px; color: ${({ theme }) => theme.colors.editor.fg2}; cursor: pointer; }
-  .document-context-links button:hover { color: ${({ theme }) => theme.colors.editor.accent}; }
+  .document-context-links button:hover { color: ${({ theme }) => theme.colors.editor.accent3}; }
   #document-bottom-panel { flex: 0 1 280px; min-height: 0; max-height: 38%; overflow: auto; overscroll-behavior: contain; background: ${({ theme }) => theme.colors.editor.bg2}; }
   #document-bottom-panel:has(> [hidden]), #document-bottom-panel:empty { display: none; }
   #document-bottom-panel .panel-tabs { position: sticky; top: 0; z-index: 1; flex-wrap: wrap; background: ${({ theme }) => theme.colors.editor.bg2}; }

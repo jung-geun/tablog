@@ -33,14 +33,11 @@ import "react-notion-x/src/styles.css"
 // used for code syntax highlighting (optional)
 import "prismjs/themes/prism-tomorrow.css"
 
-// used for rendering equations (optional)
-
-import "katex/dist/katex.min.css"
 import { FC } from "react"
 import styled from "@emotion/styled"
 
 
-// Keep the article core, code text and KaTeX output synchronous on server and
+// Keep the article core, code text and KaTeX output rendered on server and
 // client; only browser-dependent media/modal widgets below are client-only.
 
 

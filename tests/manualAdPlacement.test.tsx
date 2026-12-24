@@ -5,6 +5,11 @@ import { CONFIG } from "site.config"
 import { ArticleCode, ArticleEquation, ManualArticleAds } from "src/routes/Detail/components/NotionRenderer/ManualArticleAds"
 import { planManualAdBoundaries } from "src/routes/Detail/components/NotionRenderer/manualAdPlacement"
 
+// The Next server resolves dynamic components before rendering; plain renderToStaticMarkup does not.
+jest.mock("next/dynamic", () => ({
+  __esModule: true,
+  default: () => jest.requireActual("src/routes/Detail/components/NotionRenderer/Equation").Equation,
+}))
 jest.mock("site.config", () => ({ CONFIG: { googleAdsense: {
   enable: true,
   config: { client: "ca-pub-test", mode: "manual", autoAdsInPageDisabledConfirmed: false, autoAdsDisabledConfirmed: true, slots: { article: "1234567890", postBottom: "" } },
