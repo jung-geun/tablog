@@ -2,7 +2,7 @@
 
 > Write in Notion. Explore through a tabbed, VS Code-style workspace.
 
-**[Personal-site example · pieroot.xyz](https://pieroot.xyz)** · [한국어](README.md) · [Setup and operations](docs/USAGE.md) · [Features](docs/FEATURES.md) · [Architecture](project.md) · [Design](DESIGN.md)
+**[Personal-site example · pieroot.dev](https://pieroot.dev)** · [한국어](README.md) · [Setup and operations](docs/USAGE.md) · [Features](docs/FEATURES.md) · [Architecture](project.md) · [Design](DESIGN.md)
 
 Tablog presents Notion publications through a **read-only, VS Code-style workspace** with tabs, Explorer, search, and Outline. Preview · Source · Split share the same reading workspace, and client-side navigation keeps open tabs. It is a dynamic Next.js Pages Router application with ISR, not a static-export-only template, terminal emulator, or code editor.
 
@@ -139,7 +139,7 @@ node -p "require('node:crypto').randomBytes(32).toString('hex')"
 yarn dev
 ```
 
-Open `http://localhost:3000`. Native development can display articles without Qdrant or the embedding service; use the full Compose stack for semantic search and embedding coordinates. Customize your site title and profile in `site.config.js`. The personal site shown here remains **pieroot log** at **pieroot.xyz**; that identity is distinct from the Tablog product name.
+Open `http://localhost:3000`. Native development can display articles without Qdrant or the embedding service; use the full Compose stack for semantic search and embedding coordinates. Customize your site title and profile in `site.config.js`. The personal site shown here remains **pieroot log** at **pieroot.dev**; that identity is distinct from the Tablog product name.
 
 ### 4. Deploy from source with Docker Compose
 

@@ -1,6 +1,6 @@
 # Tablog 아키텍처·개발 참조
 
-**Tablog**는 Notion에서 글을 발행하고 VS Code 스타일의 읽기 전용 작업 공간에서 탐색하는 블로그입니다. 저장소는 [jung-geun/tablog](https://github.com/jung-geun/tablog), JavaScript 패키지는 `tablog`입니다. `site.config.js`의 개인 사이트 제목 `pieroot log`와 도메인 `pieroot.xyz`는 제품 이름과 별개입니다.
+**Tablog**는 Notion에서 글을 발행하고 VS Code 스타일의 읽기 전용 작업 공간에서 탐색하는 블로그입니다. 저장소는 [jung-geun/tablog](https://github.com/jung-geun/tablog), JavaScript 패키지는 `tablog`입니다. `site.config.js`의 개인 사이트 제목 `pieroot log`와 도메인 `pieroot.dev`는 제품 이름과 별개입니다.
 
 이 문서는 소스의 책임과 유지보수 진입점을 설명합니다. 설치·운영·기존 데이터 보존은 [docs/USAGE.md](docs/USAGE.md), 사용자 기능은 [docs/FEATURES.md](docs/FEATURES.md), 변경 이력은 [docs/CHANGELOG.md](docs/CHANGELOG.md)를 참고하세요. 아래 구조는 실행 가능한 구현 설명이지 특정 사이트의 배포·색인 완료를 뜻하지 않습니다.
 
