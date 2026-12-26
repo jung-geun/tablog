@@ -2,7 +2,7 @@
 
 > Notion으로 쓰고, 에디터처럼 탐색하는 블로그.
 
-**[개인 사이트 예시 · pieroot.xyz](https://pieroot.xyz)** · [English](README.en.md) · [설치·운영](docs/USAGE.md) · [기능 상세](docs/FEATURES.md) · [프로젝트 구조](project.md) · [디자인](DESIGN.md)
+**[개인 사이트 예시 · pieroot.dev](https://pieroot.dev)** · [English](README.en.md) · [설치·운영](docs/USAGE.md) · [기능 상세](docs/FEATURES.md) · [프로젝트 구조](project.md) · [디자인](DESIGN.md)
 
 Tablog는 Notion에서 발행한 글을 탭·Explorer·검색·Outline으로 탐색하는 **VS Code 스타일의 읽기 전용 블로그**입니다. Preview · Source · Split을 같은 작업 공간에서 전환하며 페이지 이동 중 열린 탭을 유지합니다. Next.js Pages Router·ISR 기반의 동적 애플리케이션이며, 정적 export 전용 템플릿이나 실제 터미널·코드 편집기는 아닙니다.
 

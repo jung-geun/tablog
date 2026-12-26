@@ -28,7 +28,7 @@ yarn dev
 
 ## 기존 설치의 이름 변경
 
-저장소 이름은 `monolog`에서 `tablog`로, 제품 표기는 **Tablog**로 바뀌었습니다. 기존 체크아웃 디렉터리는 옮기지 않아도 됩니다. 저장소 remote만 새 주소 `https://github.com/jung-geun/tablog.git`로 바꿔 사용할 수 있으며 개인 사이트 제목 `pieroot log`와 도메인 `pieroot.xyz`는 별개로 유지합니다.
+저장소 이름은 `monolog`에서 `tablog`로, 제품 표기는 **Tablog**로 바뀌었습니다. 기존 체크아웃 디렉터리는 옮기지 않아도 됩니다. 저장소 remote만 새 주소 `https://github.com/jung-geun/tablog.git`로 바꿔 사용할 수 있으며 개인 사이트 제목 `pieroot log`와 도메인 `pieroot.dev`는 별개로 유지합니다.
 
 **기존 설치의 디렉터리를 바꾸거나 새 경로에서 기존 스택을 이어 쓰려면, 그 경로에서 어떤 Compose 명령이든 실행하기 전에 원래 Compose 프로젝트 이름을 고정하세요.** 원래 값은 실행 중인 컨테이너의 `com.docker.compose.project` 라벨 또는 `docker compose ls`에서 확인합니다. 아래는 기존 값이 `monolog`였던 경우에만 쓰는 예시이며, 다른 이름이었다면 실제 원래 값을 사용합니다.
 
@@ -366,8 +366,8 @@ curl -X POST -H "Authorization: Bearer $REVALIDATE_SECRET" "https://your-site.co
 파일과 리다이렉트 설정은 Docker 이미지에 포함됩니다. 변경 후 새 이미지를 빌드·배포해야 하며, 기존 컨테이너를 재시작하는 것만으로는 반영되지 않습니다. 배포 후 표준 경로의 `200`·UTF-8 평문 응답과 루트 경로의 `308`·`Location`을 확인합니다.
 
 ```bash
-curl -fsS -D - https://pieroot.xyz/.well-known/security.txt
-curl -sSI https://pieroot.xyz/security.txt
+curl -fsS -D - https://pieroot.dev/.well-known/security.txt
+curl -sSI https://pieroot.dev/security.txt
 ```
 
 
@@ -436,7 +436,7 @@ blog 내부 스케줄러는 `CONTENT_RECONCILE_INTERVAL_MINUTES`(기본 15분)�
 
 GHCR CI 빌드에는 GitHub repository variables로 `NEXT_PUBLIC_SITE_URL`과 사용 중인 선택 기능의 공개 값을 설정합니다: `NEXT_PUBLIC_GOOGLE_ADSENSE_CLIENT`·`NEXT_PUBLIC_GOOGLE_ADSENSE_DISABLE`·`NEXT_PUBLIC_GOOGLE_ADSENSE_MODE`·`NEXT_PUBLIC_GOOGLE_ADSENSE_AUTO_ADS_IN_PAGE_DISABLED_CONFIRMED`·`NEXT_PUBLIC_GOOGLE_ADSENSE_ARTICLE_SLOT`·`NEXT_PUBLIC_GOOGLE_ADSENSE_POST_BOTTOM_SLOT`·`NEXT_PUBLIC_GOOGLE_ADSENSE_AUTO_ADS_DISABLED_CONFIRMED`·`NEXT_PUBLIC_UTTERANCES_REPO`·`NEXT_PUBLIC_NOTION_COMMENTS_ENABLE`·`REVALIDATE_HOURS`. 자동 모드의 인페이지·텍스트 광고 의도 OFF 확인값은 미설정 시 `false`이며, 계정 확인 후 운영 `.env`와 CI variable을 함께 맞춘 뒤 다시 빌드합니다. 이 값은 이미지 빌드 때 고정됩니다. `.env`만 바꿔서는 이미 게시된 이미지의 canonical·광고·댓글 UI가 바뀌지 않습니다. Notion 토큰·DB ID·salt·관리 키는 repository variables나 Docker build args에 넣지 말고 운영 `.env`에만 보관하세요.
 
-`pieroot.xyz`는 이 저장소 운영자의 개인 사이트 예시이며 Tablog 설치에 필수인 도메인이 아닙니다. 자신의 공개 도메인을 **이미지 빌드 전** `.env`의 `NEXT_PUBLIC_SITE_URL`에 설정하고, GHCR CI를 사용하면 같은 repository variable에도 설정하세요. 빌드 값은 canonical·sitemap·RSS 등에 사용되고 운영 `.env`의 origin 검증 설정과 일치해야 합니다. `.env` 수정이나 컨테이너 재시작만으로 이전 이미지에 포함된 공개 URL은 바뀌지 않습니다. 별칭 도메인 리다이렉트·HTTPS는 본인의 리버스 프록시에 구성하며 로컬 개발은 `http://localhost:3000`을 사용합니다.
+`pieroot.dev`는 이 저장소 운영자의 개인 사이트 예시이며 Tablog 설치에 필수인 도메인이 아닙니다. 자신의 공개 도메인을 **이미지 빌드 전** `.env`의 `NEXT_PUBLIC_SITE_URL`에 설정하고, GHCR CI를 사용하면 같은 repository variable에도 설정하세요. 빌드 값은 canonical·sitemap·RSS 등에 사용되고 운영 `.env`의 origin 검증 설정과 일치해야 합니다. `.env` 수정이나 컨테이너 재시작만으로 이전 이미지에 포함된 공개 URL은 바뀌지 않습니다. 별칭 도메인 리다이렉트·HTTPS는 본인의 리버스 프록시에 구성하며 로컬 개발은 `http://localhost:3000`을 사용합니다.
 
 필요한 태그·접근 권한을 확인한 뒤에만 `docker compose pull blog embedding`으로 가져오고 두 이미지의 OCI revision·대상 아키텍처를 확인합니다. 교체 전 기존 이미지 rollback 태그/고정, `.env`·Compose override·캐시 Redis RDB·콘텐츠 Redis AOF·Qdrant snapshot을 백업합니다. `embedding`이 모델 다운로드·실제 추론 warmup까지 healthy가 된 후 `docker compose up -d --no-build --wait --wait-timeout 2400`으로 교체합니다. rollback은 백업한 이미지 고정·Compose 설정으로 되돌려 같은 원래 프로젝트/볼륨을 사용하며, 볼륨을 삭제하거나 새 이미지 이름으로 기존 pin을 덮어쓰지 않습니다.
 
